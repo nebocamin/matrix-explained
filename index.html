@@ -1,0 +1,1325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix, explained with rooms and copies</title>
+<meta name="description" content="A playful, interactive introduction to Matrix group chats: homeservers, federation, room copies, encryption and /sync – in English and German.">
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: #f3faf7; --card: #ffffff; --soft: #eaf6f1; --ink: #182b26; --dim: #5d6f68; --line: #d6e8df;
+	--green: #0dbd8b; --teal: #2a9d8f; --violet: #8a6fdf; --blue: #3d7dd8; --pink: #e05f86;
+	--orange: #e98a3a; --yellow: #e9b53b; --red: #d64545;
+	--shadow: 0 1px 2px rgba(10, 60, 40, .05), 0 6px 24px rgba(10, 60, 40, .06);
+}
+@media (prefers-color-scheme: dark) {
+	:root { --bg: #101715; --card: #18211e; --soft: #1f2b27; --ink: #e8f3ef; --dim: #a0b5ad; --line: #2e403a; --shadow: none; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+html.de body [lang="en"], html.en body [lang="de"] { display: none !important; }
+a { color: var(--blue); }
+code, .mono, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; }
+header.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1.2rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .brand { font-weight: 700; text-decoration: none; color: var(--ink); white-space: nowrap; }
+header.top nav { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; }
+header.top nav a { color: var(--dim); text-decoration: none; }
+header.top nav a:hover { color: var(--ink); }
+@media (max-width: 760px) { header.top nav { display: none; } }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+.lang button { border: 0; margin: 0; padding: .3rem .75rem; background: transparent; color: var(--dim); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+main { max-width: 62rem; margin: auto; padding: 0 1.2rem 5rem; }
+section { margin: 4.5rem 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin: 0 0 1rem; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.2; margin: 0 0 .8rem; letter-spacing: -.01em; }
+h2 .num { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; margin-right: .5rem; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 1.1rem; vertical-align: .2rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .4rem; }
+p.lead { font-size: 1.2rem; color: var(--dim); max-width: 44rem; }
+.dim { color: var(--dim); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem; box-shadow: var(--shadow); }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+.special .grid { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
+.btn { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1rem; margin: .25rem .3rem .25rem 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; cursor: pointer; transition: transform .1s, border-color .15s; }
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn.small { font-size: .85rem; padding: .35rem .8rem; }
+.btn .dot { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; }
+.note { font-size: .9rem; color: var(--dim); }
+.callout { border-left: 4px solid var(--green); background: var(--soft); padding: .8rem 1rem; border-radius: 0 .6rem .6rem 0; }
+.callout.warn { border-left-color: var(--orange); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem; align-items: center; margin-top: 3rem; }
+.hero svg { width: 100%; height: auto; }
+.hero .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
+.chip { padding: .3rem .8rem; border-radius: 999px; background: var(--soft); font-size: .9rem; }
+.hero-fed { stroke: var(--violet); stroke-width: 3; stroke-dasharray: 6 5; opacity: .55; }
+.hero-cs { stroke: var(--green); stroke-width: 3; opacity: .5; }
+.hero-srv { fill: var(--card); stroke-width: 4; }
+.hero-ev { stroke: none; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero svg { max-width: 22rem; margin: auto; } }
+
+/* ids */
+.idform { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; }
+.idform label { display: flex; flex-direction: column; font-size: .85rem; color: var(--dim); font-weight: 600; }
+.idform input { font: inherit; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95rem; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--soft); color: var(--ink); width: 12rem; }
+.presets { display: flex; flex-wrap: wrap; gap: .1rem; }
+.presets .btn[aria-pressed="true"] { border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--card)); }
+.mxid { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; word-break: break-all; margin: .8rem 0 .2rem; }
+.mxid .sig { color: var(--dim); }
+.mxid .lp { color: var(--blue); }
+.mxid .sv { color: var(--teal); }
+#idWarn { min-height: 1.4em; margin: 0; color: var(--orange); font-weight: 600; font-size: .9rem; }
+.addr { display: grid; grid-template-columns: 13rem 1fr; gap: .2rem 1rem; align-items: baseline; padding: .7rem 0; border-top: 1px solid var(--line); }
+.addr .k { font-weight: 600; }
+.addr .k small { display: block; font-weight: 400; color: var(--dim); }
+.addr code { font-size: .95rem; word-break: break-all; letter-spacing: .01em; }
+.addr code .chg { background: color-mix(in srgb, var(--yellow) 45%, transparent); border-radius: 2px; }
+.addr .http { font-size: .85rem; }
+.addr .http b { color: var(--teal); }
+@media (max-width: 640px) { .addr { grid-template-columns: 1fr; } }
+.grinder { text-align: center; font-weight: 700; color: var(--dim); letter-spacing: .05em; margin: .6rem 0; }
+.grinder span { display: inline-block; padding: .2rem .8rem; border: 2px dashed var(--line); border-radius: 999px; }
+pre.json { background: var(--soft); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; font-size: .8rem; line-height: 1.45; overflow: auto; margin: .4rem 0 0; white-space: pre-wrap; word-break: break-all; }
+pre.json .k { color: var(--teal); }
+pre.json .hl { background: color-mix(in srgb, var(--yellow) 45%, transparent); border-radius: 2px; }
+#diffnote { min-height: 1.6em; margin: .4rem 0 0; font-weight: 600; }
+
+/* room playground */
+.room-wrap { display: grid; grid-template-columns: 1fr 17rem; gap: 1rem; align-items: start; }
+.room-wrap > * { min-width: 0; }
+.room-left { display: flex; flex-direction: column; gap: 1rem; }
+@media (max-width: 900px) { .room-wrap { grid-template-columns: 1fr; } }
+.map-card { padding: .6rem; }
+#room { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
+.edge .vis { stroke-width: 4; stroke-linecap: round; transition: stroke .2s, opacity .2s; }
+.edge.cs .vis { stroke: var(--green); opacity: .55; }
+.edge.fed .vis { stroke: var(--violet); stroke-width: 5; stroke-dasharray: 8 6; opacity: .68; }
+.edge .hit { stroke: transparent; stroke-width: 22; }
+.edge.fed .hit { cursor: pointer; }
+.edge.fed:hover .vis { opacity: 1; stroke-width: 6; }
+.edge.broken .vis { stroke: var(--red); stroke-dasharray: 6 8; opacity: .8; }
+.edge .cut { font-size: 18px; opacity: 0; transition: opacity .2s; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+.edge.broken .cut { opacity: 1; }
+.qbadge { pointer-events: none; }
+.qbadge circle { fill: var(--orange); }
+.qbadge text { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.node circle.body { fill: var(--card); stroke-width: 3; }
+.node.ping circle.body { animation: ping .5s; }
+@keyframes ping { 40% { r: 34px; } }
+.node .icon { font-size: 22px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node .label { font-size: 16px; text-anchor: middle; fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.node .sub { font-size: 12.5px; text-anchor: middle; fill: var(--dim); }
+.badge circle { fill: var(--green); }
+.badge text { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+#g-fx { pointer-events: none; }
+#g-fx text { text-anchor: middle; dominant-baseline: central; }
+.maplegend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; padding: .4rem .6rem 0; font-size: .85rem; color: var(--dim); }
+.maplegend svg { vertical-align: middle; margin-right: .3rem; }
+.copies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+@media (max-width: 640px) { .copies { grid-template-columns: 1fr; } }
+.copy { padding: .8rem; font-size: .88rem; }
+.copy h3 { font-size: .95rem; display: flex; align-items: center; gap: .4rem; margin-bottom: .3rem; }
+.copy .evs { display: flex; flex-wrap: wrap; gap: .25rem; min-height: 1.8rem; }
+.ev { display: inline-flex; align-items: center; gap: .15rem; padding: .05rem .4rem; border-radius: .4rem; border: 2px solid var(--line); background: var(--soft); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.ev.filled { border-style: dashed; }
+.ev.merge { box-shadow: 0 0 0 2px color-mix(in srgb, var(--yellow) 60%, transparent); }
+.copy .meta { margin: .35rem 0 0; font-size: .8rem; color: var(--dim); line-height: 1.4; }
+.copy .meta b { color: var(--ink); }
+.copy .meta .fork { color: var(--orange); font-weight: 700; }
+.side { display: flex; flex-direction: column; gap: 1rem; }
+.side .card { padding: 1rem; }
+.controls h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: .6rem 0 .2rem; }
+.controls h3:first-child { margin-top: 0; }
+#log { list-style: none; margin: 0; padding: 0; font-size: .88rem; max-height: 24rem; overflow: auto; }
+#log li { padding: .45rem 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+#log li:first-child { font-weight: 600; }
+#log li:not(:first-child) { color: var(--dim); }
+@media (max-width: 640px) {
+	.map-card { overflow-x: auto; }
+	#room { min-width: 540px; }
+}
+
+/* envelope */
+.envelope { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+@media (max-width: 760px) { .envelope { grid-template-columns: 1fr; } }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: .2rem; background: var(--soft); margin: 0 .5rem 1rem 0; }
+.tabs button { border: 0; padding: .45rem 1rem; border-radius: 999px; background: transparent; color: var(--dim); font: inherit; font-size: .95rem; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.packet { border-radius: .8rem; border: 2px solid var(--line); overflow: hidden; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; background: var(--card); }
+.packet .row { display: grid; grid-template-columns: 9.5rem 1fr; border-top: 1px solid var(--line); }
+.packet .row:first-child { border-top: 0; }
+.packet .row > * { padding: .5rem .7rem; }
+.packet .row b { background: var(--soft); font-weight: 600; }
+.packet .row span { word-break: break-all; }
+.packet .locked { color: var(--dim); letter-spacing: .04em; }
+.packet .open { font-family: system-ui, sans-serif; font-size: 1rem; }
+.packet .meta { color: var(--orange); }
+.packet .bad { color: var(--red); font-family: system-ui, sans-serif; font-weight: 600; }
+.packet.flip { animation: flip .45s; }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+@media (max-width: 520px) { .packet .row { grid-template-columns: 1fr; } }
+
+/* sync */
+.sync { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+.sync > * { min-width: 0; }
+@media (max-width: 760px) { .sync { grid-template-columns: 1fr; } }
+.phone { border: 3px solid var(--ink); border-radius: 1.4rem; padding: .8rem; background: var(--card); min-height: 18rem; display: flex; flex-direction: column; }
+.phone.off { opacity: .55; border-style: dashed; }
+.phone .top { display: flex; justify-content: space-between; font-size: .85rem; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: .4rem; margin-bottom: .5rem; }
+.phone .msgs { display: flex; flex-direction: column; gap: .35rem; flex: 1; max-height: 24rem; overflow: auto; }
+.phone .msgs > :first-child { margin-top: auto; }
+.bubble { align-self: flex-start; max-width: 90%; padding: .35rem .7rem; border-radius: .9rem .9rem .9rem .2rem; background: var(--soft); font-size: .92rem; }
+.bubble small { display: block; color: var(--dim); font-size: .75rem; }
+.bubble.new { animation: pop .35s; }
+@keyframes pop { 0% { transform: scale(.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.gap { text-align: center; font-size: .82rem; color: var(--dim); border: 1px dashed var(--line); border-radius: .5rem; padding: .25rem; }
+.store { margin: .6rem 0; font-weight: 600; min-height: 1.6em; }
+.http { font-size: .82rem; }
+.http .req { font-weight: 700; color: var(--teal); word-break: break-all; }
+.http pre.json { max-height: 20rem; }
+
+/* special */
+.special .card h3 { display: flex; gap: .6rem; align-items: center; }
+.special .card h3 .e { font-size: 1.6rem; }
+.special .card p { margin: .2rem 0 0; color: var(--dim); font-size: .95rem; }
+.tradeoffs ul { margin: .3rem 0 0; padding-left: 1.2rem; color: var(--dim); }
+.tradeoffs li { margin: .25rem 0; }
+
+/* compare + cake */
+table.cmp { width: 100%; border-collapse: collapse; font-size: .95rem; }
+table.cmp th, table.cmp td { text-align: left; padding: .55rem .6rem; border-top: 1px solid var(--line); vertical-align: top; }
+table.cmp th { font-size: .85rem; color: var(--dim); }
+table.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.cake { display: grid; gap: .4rem; max-width: 40rem; margin: 1.5rem auto; }
+.cake div { padding: .7rem 1rem; border-radius: .7rem; text-align: center; font-weight: 600; }
+.cake small { display: block; font-weight: 400; opacity: .85; }
+.cake .l1 { background: color-mix(in srgb, var(--pink) 25%, var(--card)); }
+.cake .l2 { background: color-mix(in srgb, var(--violet) 25%, var(--card)); margin: 0 1.2rem; }
+.cake .l3 { background: color-mix(in srgb, var(--green) 25%, var(--card)); margin: 0 2.4rem; }
+.cake .l4 { background: color-mix(in srgb, var(--orange) 25%, var(--card)); margin: 0 3.6rem; }
+@media (max-width: 560px) { .cake .l2, .cake .l3, .cake .l4 { margin: 0; } }
+.projects .card { display: flex; flex-direction: column; gap: .4rem; }
+.projects .card .e { font-size: 2.2rem; line-height: 1; }
+.projects .card p { margin: 0; color: var(--dim); font-size: .95rem; flex: 1; }
+.projects .card .role { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--teal); font-weight: 700; }
+
+/* glossary & steps */
+details { border-top: 1px solid var(--line); padding: .7rem 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details p { margin: .4rem 0 0; color: var(--dim); }
+.steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: .8rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; gap: .8rem; align-items: start; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--green); color: #fff; font-weight: 700; }
+footer { border-top: 1px solid var(--line); padding: 2rem 1.2rem 3rem; text-align: center; color: var(--dim); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	.node.ping circle.body, .packet.flip, .bubble.new { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<noscript><p style="padding:1rem">This page needs JavaScript for the interactive parts. · Für die interaktiven Teile braucht diese Seite JavaScript.</p></noscript>
+
+<header class="top">
+	<a class="brand" href="#">💬 Matrix</a>
+	<nav>
+		<a href="#ids"><span lang="en">Addresses</span><span lang="de">Adressen</span></a>
+		<a href="#copies"><span lang="en">Play</span><span lang="de">Spielen</span></a>
+		<a href="#envelope"><span lang="en">Privacy</span><span lang="de">Privatsphäre</span></a>
+		<a href="#sync"><span lang="en">Offline</span><span lang="de">Offline</span></a>
+		<a href="#special"><span lang="en">Why special?</span><span lang="de">Was ist besonders?</span></a>
+		<a href="#projects"><span lang="en">Projects</span><span lang="de">Projekte</span></a>
+		<a href="matrix-game.html">🎮 <span lang="en">Full game</span><span lang="de">Großes Spiel</span></a>
+	</nav>
+	<div class="lang" role="group" aria-label="Language / Sprache">
+		<button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+		<button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+	</div>
+</header>
+
+<main>
+
+<!-- HERO -->
+<section class="hero">
+	<div>
+		<h1>
+			<span lang="en">Matrix, explained with rooms and copies</span>
+			<span lang="de">Matrix, erklärt mit Räumen und Kopien</span>
+		</h1>
+		<p class="lead" lang="en">Imagine e-mail, but for chat: you pick a provider, or run your own, and still talk to everyone else. Now imagine every group chat is <b>copied to every server that has someone in it</b>, so no single company owns the room. That's <b>Matrix</b>. This page shows you what happens when you press “send”, and you get to press the buttons.</p>
+		<p class="lead" lang="de">Stell dir E-Mail vor, nur für Chats: Du suchst dir einen Anbieter aus oder betreibst selbst einen und kannst trotzdem mit allen anderen reden. Und jetzt stell dir vor, jeder Gruppenchat wird <b>auf jeden Server kopiert, auf dem jemand aus der Gruppe wohnt</b>, sodass keiner Firma der Raum allein gehört. Das ist <b>Matrix</b>. Diese Seite zeigt dir, was passiert, wenn du auf „Senden“ drückst, und du darfst selbst auf die Knöpfe drücken.</p>
+		<div class="chips">
+			<span class="chip">🏠 <span lang="en">Your home server</span><span lang="de">Dein Heimserver</span></span>
+			<span class="chip">🧬 <span lang="en">One room, many copies</span><span lang="de">Ein Raum, viele Kopien</span></span>
+			<span class="chip">🔒 <span lang="en">Sealed for devices</span><span lang="de">Versiegelt für Geräte</span></span>
+			<span class="chip">📥 <span lang="en">Catch up with /sync</span><span lang="de">Nachholen mit /sync</span></span>
+		</div>
+	</div>
+	<svg id="heroSvg" viewBox="0 0 300 240" aria-hidden="true">
+		<line class="hero-fed" x1="90" y1="120" x2="220" y2="55"/>
+		<line class="hero-fed" x1="90" y1="120" x2="220" y2="185"/>
+		<line class="hero-fed" x1="220" y1="55" x2="220" y2="185"/>
+		<line class="hero-cs" x1="25" y1="70" x2="90" y2="120"/>
+		<line class="hero-cs" x1="25" y1="170" x2="90" y2="120"/>
+		<line class="hero-cs" x1="280" y1="30" x2="220" y2="55"/>
+		<line class="hero-cs" x1="280" y1="215" x2="220" y2="185"/>
+		<g>
+			<rect class="hero-srv" x="64" y="94" width="52" height="52" rx="12" stroke="var(--teal)"/>
+			<rect class="hero-srv" x="194" y="29" width="52" height="52" rx="12" stroke="var(--blue)"/>
+			<rect class="hero-srv" x="194" y="159" width="52" height="52" rx="12" stroke="var(--violet)"/>
+			<g class="hero-ev">
+				<rect x="74" y="104" width="32" height="7" rx="3" fill="var(--blue)"/><rect x="74" y="116" width="32" height="7" rx="3" fill="var(--pink)"/><rect x="74" y="128" width="32" height="7" rx="3" fill="var(--teal)"/>
+				<rect x="204" y="39" width="32" height="7" rx="3" fill="var(--blue)"/><rect x="204" y="51" width="32" height="7" rx="3" fill="var(--pink)"/><rect x="204" y="63" width="32" height="7" rx="3" fill="var(--teal)"/>
+				<rect x="204" y="169" width="32" height="7" rx="3" fill="var(--blue)"/><rect x="204" y="181" width="32" height="7" rx="3" fill="var(--pink)"/><rect x="204" y="193" width="32" height="7" rx="3" fill="var(--teal)"/>
+			</g>
+		</g>
+		<circle cx="25" cy="70" r="11" fill="var(--card)" stroke="var(--blue)" stroke-width="4"/>
+		<circle cx="25" cy="170" r="11" fill="var(--card)" stroke="var(--violet)" stroke-width="4"/>
+		<circle cx="280" cy="30" r="11" fill="var(--card)" stroke="var(--pink)" stroke-width="4"/>
+		<circle cx="280" cy="215" r="11" fill="var(--card)" stroke="var(--teal)" stroke-width="4"/>
+		<circle r="5" fill="var(--blue)"><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.35;1" calcMode="linear" path="M25,70 L90,120"/></circle>
+		<circle r="5" fill="var(--violet)" opacity="0"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;.34;.36;.7;.72"/><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.35;.7;1" calcMode="linear" path="M90,120 L220,55"/></circle>
+		<circle r="5" fill="var(--violet)" opacity="0"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;.34;.36;.7;.72"/><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.35;.7;1" calcMode="linear" path="M90,120 L220,185"/></circle>
+		<circle r="5" fill="var(--pink)" opacity="0"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;.7;.72;.98;1"/><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;0;1" keyTimes="0;.71;1" calcMode="linear" path="M220,55 L280,30"/></circle>
+		<circle r="5" fill="var(--teal)" opacity="0"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;.7;.72;.98;1"/><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;0;1" keyTimes="0;.71;1" calcMode="linear" path="M220,185 L280,215"/></circle>
+		<circle r="5" fill="var(--violet)" opacity="0"><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;.35;.37;.68;.7"/><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.36;.68;1" calcMode="linear" path="M90,120 L25,170"/></circle>
+	</svg>
+</section>
+
+<!-- 0: the idea -->
+<section>
+	<div class="card callout">
+		<p lang="en" style="margin:0"><b>The idea in one breath:</b> your account lives on a <i>homeserver</i> of your choice. A room is a shared, growing list of signed <i>events</i>, and <b>every server with members in the room keeps its own full copy</b>. When you write, your app hands the message to your own server only. That server signs it and sends it <b>directly</b> to every other server in the room, and each of them passes it on to its own users' devices. With encryption on, the servers copy and store sealed boxes they cannot open.</p>
+		<p lang="de" style="margin:0"><b>Die Idee in einem Atemzug:</b> Dein Konto wohnt auf einem <i>Homeserver</i> deiner Wahl. Ein Raum ist eine gemeinsame, wachsende Liste unterschriebener <i>Events</i>, und <b>jeder Server mit Mitgliedern im Raum hat eine eigene vollständige Kopie</b>. Wenn du schreibst, gibt deine App die Nachricht nur an deinen eigenen Server. Der unterschreibt sie und schickt sie <b>direkt</b> an jeden anderen Server im Raum, und jeder davon reicht sie an die Geräte seiner Leute weiter. Mit Verschlüsselung kopieren und speichern die Server versiegelte Kisten, die sie selbst nicht öffnen können.</p>
+	</div>
+</section>
+
+<!-- 1: ids -->
+<section id="ids">
+	<h2><span class="num">1</span><span lang="en">Your address has a home</span><span lang="de">Deine Adresse hat ein Zuhause</span></h2>
+	<p lang="en">In Matrix your name looks a bit like an e-mail address: <code>@name:server</code>. The part after the colon says <b>which homeserver keeps your account</b>, your password, your devices and your copy of every room you are in. Type a name and pick a server:</p>
+	<p lang="de">In Matrix sieht dein Name ein bisschen aus wie eine E-Mail-Adresse: <code>@name:server</code>. Der Teil nach dem Doppelpunkt sagt, <b>welcher Homeserver dein Konto verwaltet</b>, dein Passwort, deine Geräte und deine Kopie von jedem Raum, in dem du bist. Tipp einen Namen und such dir einen Server aus:</p>
+
+	<div class="card">
+		<div class="idform">
+			<label><span lang="en">Name</span><span lang="de">Name</span>
+				<input id="idName" value="you" spellcheck="false" autocomplete="off" aria-label="name"></label>
+			<label><span lang="en">Homeserver</span><span lang="de">Homeserver</span>
+				<input id="idServer" value="freiburg.social" spellcheck="false" autocomplete="off" aria-label="homeserver"></label>
+			<div class="presets" id="serverPresets"></div>
+		</div>
+		<div class="mxid" id="mxid" aria-live="polite"></div>
+		<p id="idWarn" aria-live="polite"></p>
+		<div class="addr">
+			<div class="k"><span lang="en">Your app finds the server</span><span lang="de">Deine App findet den Server</span><small lang="en">client discovery</small><small lang="de">Client-Erkennung</small></div>
+			<div class="http"><code id="wkClient"></code></div>
+		</div>
+		<div class="addr">
+			<div class="k"><span lang="en">Other servers find it</span><span lang="de">Andere Server finden ihn</span><small lang="en">server discovery</small><small lang="de">Server-Erkennung</small></div>
+			<div class="http"><code id="wkServer"></code></div>
+		</div>
+		<p class="note" style="margin:.4rem 0 0" lang="en">Example answers. If there is no <code>.well-known</code> file, servers try a DNS SRV record and finally port 8448 on the name itself.</p>
+		<p class="note" style="margin:.4rem 0 0" lang="de">Beispiel-Antworten. Gibt es keine <code>.well-known</code>-Datei, versuchen es Server mit einem DNS-SRV-Eintrag und zuletzt mit Port 8448 auf dem Namen selbst.</p>
+	</div>
+
+	<h3 style="margin-top:2rem" lang="en">Now create a room</h3><h3 style="margin-top:2rem" lang="de">Und jetzt einen Raum erstellen</h3>
+	<p lang="en">A room starts with a single event, <code>m.room.create</code>. Since room version 12 (2025) the <b>room ID is simply the hash of this first event</b>, so it contains no server name at all. The room belongs to nobody's server, it lives wherever its members are.</p>
+	<p lang="de">Ein Raum beginnt mit einem einzigen Event, <code>m.room.create</code>. Seit Raumversion 12 (2025) ist die <b>Raum-ID einfach der Hash dieses ersten Events</b> und enthält deshalb gar keinen Servernamen. Der Raum gehört keinem Server, er lebt da, wo seine Mitglieder sind.</p>
+	<div class="card">
+		<button type="button" class="btn primary" id="newRoom">🏗️ <span lang="en">Create a new room</span><span lang="de">Neuen Raum erstellen</span></button>
+		<pre class="json" id="createJson"></pre>
+		<div class="grinder"><span>⬇ SHA-256 ⬇</span></div>
+		<div class="addr">
+			<div class="k"><span lang="en">Room ID</span><span lang="de">Raum-ID</span><small lang="en">permanent, can't be changed</small><small lang="de">dauerhaft, nicht änderbar</small></div>
+			<code id="roomId"></code>
+		</div>
+		<div class="addr">
+			<div class="k"><span lang="en">Room alias</span><span lang="de">Raum-Alias</span><small lang="en">a signpost that points to the ID</small><small lang="de">ein Wegweiser, der auf die ID zeigt</small></div>
+			<code id="roomAlias"></code>
+		</div>
+		<div class="addr">
+			<div class="k"><span lang="en">First message</span><span lang="de">Erste Nachricht</span><small lang="en">event ID, also a hash</small><small lang="de">Event-ID, auch ein Hash</small></div>
+			<code id="eventId"></code>
+		</div>
+		<p id="diffnote" aria-live="polite"></p>
+	</div>
+
+	<div class="grid two" style="margin-top:1rem">
+		<div>
+			<h3 lang="en">Who owns your name?</h3><h3 lang="de">Wem gehört dein Name?</h3>
+			<p class="dim" lang="en">Your homeserver. It holds your account, and whoever runs it could lock you out. If the server disappears, your <code>@name</code> goes with it. That's why many people pick a server run by friends, a club or themselves. (In Reticulum, by contrast, the address <i>is</i> your key.)</p>
+			<p class="dim" lang="de">Dein Homeserver. Er verwaltet dein Konto, und wer ihn betreibt, könnte dich aussperren. Verschwindet der Server, verschwindet dein <code>@name</code> mit. Deshalb suchen sich viele einen Server von Freunden, vom Verein oder betreiben selbst einen. (In Reticulum dagegen <i>ist</i> die Adresse dein Schlüssel.)</p>
+		</div>
+		<div>
+			<h3 lang="en">Who owns the room?</h3><h3 lang="de">Wem gehört der Raum?</h3>
+			<p class="dim" lang="en">Nobody's server. The alias <code>#flurpi:freiburg.social</code> is just a signpost on one server; other servers can have their own. The ID stays. If freiburg.social went away, Mia and madpico would keep chatting on their copies.</p>
+			<p class="dim" lang="de">Keinem Server. Der Alias <code>#flurpi:freiburg.social</code> ist nur ein Wegweiser auf einem Server; andere Server können eigene haben. Die ID bleibt. Würde freiburg.social verschwinden, chatten Mia und madpico auf ihren Kopien einfach weiter.</p>
+		</div>
+	</div>
+	<p class="note" lang="en">Simplified: a real room ID is the hash of the create event in canonical JSON, after removing signatures and other fields that may change, then base64-encoded. The event here is shortened, but the idea, “the ID is a fingerprint of the first event”, is exactly that. Rooms created before version 12 still have IDs like <code>!abcDEF:matrix.org</code>; even there, the server part only told who created the room.</p>
+	<p class="note" lang="de">Vereinfacht: Eine echte Raum-ID ist der Hash des Create-Events in kanonischem JSON, ohne Signaturen und andere veränderliche Felder, danach base64-kodiert. Das Event hier ist gekürzt, die Idee „die ID ist ein Fingerabdruck des ersten Events“ stimmt aber genau. Räume von vor Version 12 haben noch IDs wie <code>!abcDEF:matrix.org</code>; auch da sagte der Serverteil nur, wer den Raum erstellt hat.</p>
+</section>
+
+<!-- 2: copies -->
+<section id="copies">
+	<h2><span class="num">2</span><span lang="en">One room, three copies</span><span lang="de">Ein Raum, drei Kopien</span></h2>
+	<p lang="en">Here is a small room with three people on three homeservers. Every event points back to the newest events its server knew (<code>prev_events</code>), so the room is not a simple list but a graph, a <b>DAG</b>. Send something and watch each server's copy grow. Then cut a purple federation line and send again.</p>
+	<p lang="de">Hier ist ein kleiner Raum mit drei Leuten auf drei Homeservern. Jedes Event zeigt zurück auf die neuesten Events, die sein Server kannte (<code>prev_events</code>), der Raum ist also keine einfache Liste, sondern ein Graph, ein <b>DAG</b>. Schick etwas und schau zu, wie die Kopie auf jedem Server wächst. Dann schneide eine lila Föderationslinie durch und sende nochmal.</p>
+
+	<div class="room-wrap">
+		<div class="room-left">
+			<div class="card map-card">
+				<svg id="room" viewBox="0 36 820 356" role="group" aria-label="Matrix room playground">
+					<g id="g-edges"></g><g id="g-nodes"></g><g id="g-fx"></g>
+				</svg>
+				<div class="maplegend">
+					<span><svg width="30" height="8"><line x1="2" y1="4" x2="28" y2="4" stroke="var(--green)" stroke-width="4" opacity=".6" stroke-linecap="round"/></svg><span lang="en">app ↔ own homeserver</span><span lang="de">App ↔ eigener Homeserver</span></span>
+					<span><svg width="30" height="8"><line x1="2" y1="4" x2="28" y2="4" stroke="var(--violet)" stroke-width="5" stroke-dasharray="8 6" opacity=".7"/></svg><span lang="en">federation between servers</span><span lang="de">Föderation zwischen Servern</span></span>
+					<span>✂️ <span lang="en">click a purple line to cut or repair it</span><span lang="de">lila Linie anklicken: durchschneiden oder reparieren</span></span>
+				</div>
+			</div>
+			<div class="copies" id="copiesBox"></div>
+		</div>
+		<div class="side">
+			<div class="card controls">
+				<h3><span lang="en">1 · Write into the room</span><span lang="de">1 · In den Raum schreiben</span></h3>
+				<div id="sendBtns"></div>
+				<h3><span lang="en">2 · Break things</span><span lang="de">2 · Kaputt machen</span></h3>
+				<p class="note" style="margin:.2rem 0" lang="en">Cut a purple line on the map, then send. Click it again to repair.</p>
+				<p class="note" style="margin:.2rem 0" lang="de">Schneide eine lila Linie auf der Karte durch und sende. Nochmal klicken repariert sie.</p>
+				<button type="button" class="btn small" id="resetRoom">↺ <span lang="en">Start over</span><span lang="de">Neu anfangen</span></button>
+			</div>
+			<div class="card">
+				<ul id="log" aria-live="polite"></ul>
+			</div>
+		</div>
+	</div>
+
+	<p class="note" style="margin-top:.8rem">🎮 <a href="matrix-game.html"><span lang="en">Play the full version on one screen</span><span lang="de">Die große Version auf einem Bildschirm spielen</span></a>: <span lang="en">take devices offline, invite Lena, share old keys, switch encryption off and look into every server's head.</span><span lang="de">Geräte offline nehmen, Lena einladen, alte Schlüssel teilen, Verschlüsselung ausschalten und jedem Server in den Kopf schauen.</span></p>
+
+	<div class="grid two" style="margin-top:1.5rem">
+		<div>
+			<h3 lang="en">Straight to everyone</h3><h3 lang="de">Direkt an alle</h3>
+			<p class="dim" lang="en">Your server sends the event in a signed <i>transaction</i> straight to every other server in the room. There is no chain of relays like in a mesh: each server talks to each server.</p>
+			<p class="dim" lang="de">Dein Server schickt das Event in einer unterschriebenen <i>Transaktion</i> direkt an jeden anderen Server im Raum. Es gibt keine Kette von Weiterleitern wie in einem Mesh: Jeder Server spricht mit jedem Server.</p>
+		</div>
+		<div>
+			<h3 lang="en">Patient outbox</h3><h3 lang="de">Geduldiger Postausgang</h3>
+			<p class="dim" lang="en">If a server can't be reached, the sender keeps the events in an outbox and retries, waiting longer each time. When the line is back, everything queued goes out in one go.</p>
+			<p class="dim" lang="de">Ist ein Server nicht erreichbar, behält der Absender die Events im Postausgang und versucht es erneut, jedes Mal etwas später. Ist die Leitung wieder da, geht alles Gestaute auf einmal raus.</p>
+		</div>
+		<div>
+			<h3 lang="en">Filling holes</h3><h3 lang="de">Löcher stopfen</h3>
+			<p class="dim" lang="en">Nobody forwards your message for you. But when someone answers it, their event points back to yours. A server that doesn't know that earlier event notices the hole and asks the sender for it (<code>get_missing_events</code>). Try it: cut freiburg.social–matrix.org, send as you, then as madpico.</p>
+			<p class="dim" lang="de">Niemand leitet deine Nachricht für dich weiter. Aber wenn jemand darauf antwortet, zeigt sein Event auf deins zurück. Ein Server, der dieses frühere Event nicht kennt, bemerkt das Loch und fragt beim Absender nach (<code>get_missing_events</code>). Probier's: Schneide freiburg.social–matrix.org durch, sende als du, dann als madpico.</p>
+		</div>
+		<div>
+			<h3 lang="en">Forks are fine</h3><h3 lang="de">Gabelungen sind okay</h3>
+			<p class="dim" lang="en">If two servers write while they can't hear each other, the graph forks: two newest events, two “tips”. The next event lists both as <code>prev_events</code> and ties the ends together again. No message is lost.</p>
+			<p class="dim" lang="de">Schreiben zwei Server, während sie sich nicht hören, gabelt sich der Graph: zwei neueste Events, zwei „Spitzen“. Das nächste Event nennt beide als <code>prev_events</code> und knotet die Enden wieder zusammen. Keine Nachricht geht verloren.</p>
+		</div>
+	</div>
+</section>
+
+<!-- 3: envelope -->
+<section id="envelope">
+	<h2><span class="num">3</span><span lang="en">What the servers get to see</span><span lang="de">Was die Server zu sehen bekommen</span></h2>
+	<div class="envelope">
+		<div>
+			<p lang="en">Your message is stored on three servers, run by three different people. What can they read? Switch the view, and switch encryption off to compare:</p>
+			<p lang="de">Deine Nachricht liegt auf drei Servern, betrieben von drei verschiedenen Leuten. Was können die lesen? Wechsle die Ansicht, und schalte die Verschlüsselung zum Vergleich aus:</p>
+			<p lang="en">With end-to-end encryption, your app locks the text with a <b>Megolm</b> room key before it ever leaves your device. The servers store the box, but <b>not who is talking to whom is hidden</b>: sender, room, time and the member list are visible to every server in the room.</p>
+			<p lang="de">Mit Ende-zu-Ende-Verschlüsselung schließt deine App den Text mit einem <b>Megolm</b>-Raumschlüssel ab, bevor er dein Gerät verlässt. Die Server speichern die Kiste, aber <b>wer mit wem redet, bleibt sichtbar</b>: Absender, Raum, Uhrzeit und die Mitgliederliste sieht jeder Server im Raum.</p>
+			<p class="dim" lang="en">The room key itself travels separately, from device to device, in a sealed <b>Olm</b> message. Each device of each member gets it. Someone who joins later gets keys for new messages, but not automatically for old ones. And the green shield in your app only appears once you've checked the other person's keys (<i>verification</i>).</p>
+			<p class="dim" lang="de">Der Raumschlüssel selbst reist getrennt, von Gerät zu Gerät, in einer versiegelten <b>Olm</b>-Nachricht. Jedes Gerät jedes Mitglieds bekommt ihn. Wer später dazukommt, bekommt Schlüssel für neue Nachrichten, aber nicht automatisch für alte. Und der grüne Schild in deiner App erscheint erst, wenn du die Schlüssel der anderen Person geprüft hast (<i>Verifizierung</i>).</p>
+		</div>
+		<div>
+			<div class="tabs" role="tablist">
+				<button type="button" role="tab" data-view="server" aria-selected="true">🗄️ <span lang="en">As a server</span><span lang="de">Als Server</span></button>
+				<button type="button" role="tab" data-view="mia" aria-selected="false">📱 <span lang="en">As Mia's app</span><span lang="de">Als Mias App</span></button>
+			</div>
+			<button type="button" class="btn small" id="e2eeToggle" aria-pressed="true"></button>
+			<div class="packet" id="packet"></div>
+		</div>
+	</div>
+</section>
+
+<!-- 4: sync -->
+<section id="sync">
+	<h2><span class="num">4</span><span lang="en">Offline is fine: the server waits</span><span lang="de">Offline ist okay: der Server wartet</span></h2>
+	<p lang="en">Your app keeps one question open with its homeserver: <code>/sync</code>, “anything new since token <i>X</i>?”. The server holds that request for up to 30 seconds and answers the moment something arrives. If Mia's phone is off, her homeserver simply keeps everything. When she comes back, one <code>/sync</code> brings her up to date, and the newest messages come first.</p>
+	<p lang="de">Deine App hält eine Frage an ihren Homeserver offen: <code>/sync</code>, „Gibt's was Neues seit Marke <i>X</i>?“. Der Server hält diese Anfrage bis zu 30 Sekunden fest und antwortet sofort, wenn etwas ankommt. Ist Mias Telefon aus, behält ihr Homeserver einfach alles. Kommt sie zurück, bringt ein einziges <code>/sync</code> sie auf den neuesten Stand, und die neuesten Nachrichten kommen zuerst.</p>
+	<div class="sync">
+		<div class="card">
+			<button type="button" class="btn" id="syncSend">✉️ <span lang="en">You write to the room</span><span lang="de">Du schreibst in den Raum</span></button>
+			<button type="button" class="btn" id="syncMia"></button>
+			<div class="store" id="syncStore" aria-live="polite"></div>
+			<div class="http">
+				<div class="req" id="syncReq"></div>
+				<pre class="json" id="syncRes"></pre>
+			</div>
+			<button type="button" class="btn small" id="syncOlder" hidden>⬆️ <span lang="en">Load older messages</span><span lang="de">Ältere Nachrichten laden</span></button>
+		</div>
+		<div class="phone" id="phone">
+			<div class="top"><span>📱 Mia · FluffyChat</span><span id="phoneState"></span></div>
+			<div class="msgs" id="phoneMsgs"></div>
+		</div>
+	</div>
+	<p class="note" lang="en">To keep it small, this demo returns at most 3 messages per <code>/sync</code>. Real apps ask for more, but the idea is the same: <code>limited: true</code> means “there is a gap, scroll up to load more with <code>/messages</code>”.</p>
+	<p class="note" lang="de">Damit es übersichtlich bleibt, liefert diese Demo höchstens 3 Nachrichten pro <code>/sync</code>. Echte Apps fragen nach mehr, aber die Idee ist dieselbe: <code>limited: true</code> heißt „da ist eine Lücke, scroll hoch und lade mehr mit <code>/messages</code>“.</p>
+
+	<div class="grid two" style="margin-top:1.5rem">
+		<div>
+			<h3 lang="en">✓ is not ✓✓</h3><h3 lang="de">✓ ist nicht ✓✓</h3>
+			<p class="dim" lang="en">When you send, your server answers with an <code>event_id</code>. That only means <i>your</i> server accepted it. Whether the others got it or read it, you learn from <b>read receipts</b>, if they send them.</p>
+			<p class="dim" lang="de">Wenn du sendest, antwortet dein Server mit einer <code>event_id</code>. Das heißt nur: <i>Dein</i> Server hat es angenommen. Ob die anderen es bekommen oder gelesen haben, erfährst du über <b>Lesebestätigungen</b>, falls sie welche schicken.</p>
+		</div>
+		<div>
+			<h3 lang="en">Fleeting things</h3><h3 lang="de">Flüchtiges</h3>
+			<p class="dim" lang="en">Typing notifications, read receipts and online status travel next to the room, as <i>EDUs</i>. They are not stored in the room graph and are gone when they are no longer needed.</p>
+			<p class="dim" lang="de">Tipp-Anzeigen, Lesebestätigungen und Online-Status reisen neben dem Raum her, als <i>EDUs</i>. Sie landen nicht im Raum-Graph und verschwinden, wenn sie nicht mehr gebraucht werden.</p>
+		</div>
+		<div>
+			<h3 lang="en">Every device, same history</h3><h3 lang="de">Jedes Gerät, dieselbe Geschichte</h3>
+			<p class="dim" lang="en">Because the history lives on the server, a new laptop just syncs and sees the room. For encrypted rooms it also needs the keys: from another of your devices or from your encrypted <b>key backup</b>.</p>
+			<p class="dim" lang="de">Weil die Geschichte auf dem Server liegt, synct ein neuer Laptop einfach und sieht den Raum. Bei verschlüsselten Räumen braucht er auch die Schlüssel: von einem deiner anderen Geräte oder aus deinem verschlüsselten <b>Schlüssel-Backup</b>.</p>
+		</div>
+		<div>
+			<h3 lang="en">Sliding Sync</h3><h3 lang="de">Sliding Sync</h3>
+			<p class="dim" lang="en">Newer apps like Element X use a lighter variant that first fetches only the rooms on your screen. That's why they open fast even if you're in hundreds of rooms.</p>
+			<p class="dim" lang="de">Neuere Apps wie Element X nutzen eine leichtere Variante, die zuerst nur die Räume auf deinem Bildschirm holt. Darum starten sie schnell, auch wenn du in Hunderten Räumen bist.</p>
+		</div>
+	</div>
+</section>
+
+<!-- 5: special -->
+<section id="special" class="special">
+	<h2><span class="num">5</span><span lang="en">So what's special about it?</span><span lang="de">Und was ist daran besonders?</span></h2>
+	<div class="grid">
+		<div class="card"><h3><span class="e">🏠</span><span lang="en">Pick your server</span><span lang="de">Such dir deinen Server aus</span></h3>
+			<p lang="en">Use a big public server, one run by your club, or your own on a small box at home. You can still talk to everyone.</p>
+			<p lang="de">Nimm einen großen öffentlichen Server, einen vom Verein oder deinen eigenen auf einer kleinen Kiste zu Hause. Reden kannst du trotzdem mit allen.</p></div>
+		<div class="card"><h3><span class="e">🧬</span><span lang="en">Rooms belong to nobody</span><span lang="de">Räume gehören niemandem</span></h3>
+			<p lang="en">Every participating server keeps a full copy. If one disappears, the room lives on with the others.</p>
+			<p lang="de">Jeder beteiligte Server hat eine vollständige Kopie. Verschwindet einer, lebt der Raum bei den anderen weiter.</p></div>
+		<div class="card"><h3><span class="e">📜</span><span lang="en">Open standard</span><span lang="de">Offener Standard</span></h3>
+			<p lang="en">Public specification, several servers (Synapse, Conduit, continuwuity, Dendrite …) and dozens of apps that all understand each other.</p>
+			<p lang="de">Öffentliche Spezifikation, mehrere Server (Synapse, Conduit, continuwuity, Dendrite …) und Dutzende Apps, die sich alle verstehen.</p></div>
+		<div class="card"><h3><span class="e">🔒</span><span lang="en">End-to-end encrypted</span><span lang="de">Ende-zu-Ende-verschlüsselt</span></h3>
+			<p lang="en">Olm and Megolm keep message contents between devices. Most apps switch it on by default for private chats.</p>
+			<p lang="de">Olm und Megolm halten Nachrichteninhalte zwischen den Geräten. Die meisten Apps schalten das für private Chats von selbst ein.</p></div>
+		<div class="card"><h3><span class="e">🌉</span><span lang="en">Bridges</span><span lang="de">Brücken</span></h3>
+			<p lang="en">Bots and bridges connect rooms to other worlds: IRC, Signal, Telegram, e-mail, or a Reticulum group chat (see rettrix below).</p>
+			<p lang="de">Bots und Brücken verbinden Räume mit anderen Welten: IRC, Signal, Telegram, E-Mail oder ein Reticulum-Gruppenchat (siehe rettrix unten).</p></div>
+		<div class="card"><h3><span class="e">🗂️</span><span lang="en">History on every device</span><span lang="de">Verlauf auf jedem Gerät</span></h3>
+			<p lang="en">Phone, laptop, browser: each syncs the same rooms from your homeserver, nothing to copy around.</p>
+			<p lang="de">Telefon, Laptop, Browser: Alle syncen dieselben Räume von deinem Homeserver, nichts muss hin und her kopiert werden.</p></div>
+		<div class="card"><h3><span class="e">🧾</span><span lang="en">Signed everything</span><span lang="de">Alles unterschrieben</span></h3>
+			<p lang="en">Every event is hashed and signed by its server, every transaction too. A server can't quietly change what someone else wrote.</p>
+			<p lang="de">Jedes Event wird von seinem Server gehasht und unterschrieben, jede Transaktion auch. Ein Server kann nicht heimlich ändern, was jemand anderes geschrieben hat.</p></div>
+		<div class="card"><h3><span class="e">🌐</span><span lang="en">Just the web</span><span lang="de">Einfach das Web</span></h3>
+			<p lang="en">Everything is HTTPS and JSON. Easy to host, easy to write bots for, and it works through most firewalls.</p>
+			<p lang="de">Alles ist HTTPS und JSON. Leicht zu betreiben, leicht Bots dafür zu schreiben, und es kommt durch die meisten Firewalls.</p></div>
+	</div>
+	<div class="card callout warn tradeoffs" style="margin-top:1.2rem">
+		<b lang="en">And the honest part:</b><b lang="de">Und der ehrliche Teil:</b>
+		<ul lang="en">
+			<li>Servers see metadata: who is in which room, who writes when, from which device.</li>
+			<li>Every server in a room stores the whole room, often for years. Deleting is a request, not a guarantee.</li>
+			<li>It needs the internet, DNS and TLS certificates. No mesh, no radio.</li>
+			<li>Big rooms with many servers are heavy: every server has to agree on the room's state.</li>
+		</ul>
+		<ul lang="de">
+			<li>Server sehen Metadaten: wer in welchem Raum ist, wer wann schreibt, von welchem Gerät.</li>
+			<li>Jeder Server in einem Raum speichert den ganzen Raum, oft jahrelang. Löschen ist eine Bitte, keine Garantie.</li>
+			<li>Es braucht Internet, DNS und TLS-Zertifikate. Kein Mesh, kein Funk.</li>
+			<li>Große Räume mit vielen Servern sind schwer: Jeder Server muss sich auf den Zustand des Raums einigen.</li>
+		</ul>
+	</div>
+</section>
+
+<!-- 6: projects -->
+<section id="projects" class="projects">
+	<h2><span class="num">6</span><span lang="en">Matrix, Reticulum and my projects</span><span lang="de">Matrix, Reticulum und meine Projekte</span></h2>
+	<p lang="en">Matrix is a layer cake, too. At the bottom it's just the web, in the middle servers agree on rooms, and on top the apps talk to their own server:</p>
+	<p lang="de">Auch Matrix ist eine Schichttorte. Unten ist einfach das Web, in der Mitte einigen sich Server über Räume, und oben reden die Apps mit ihrem eigenen Server:</p>
+	<div class="cake">
+		<div class="l1">Element · FluffyChat · Cinny · SchildiChat · bots &amp; bridges<small lang="en">apps</small><small lang="de">Apps</small></div>
+		<div class="l2"><span lang="en">Client-Server API</span><span lang="de">Client-Server-API</span><small lang="en">/send, /sync, end-to-end encryption in the apps</small><small lang="de">/send, /sync, Ende-zu-Ende-Verschlüsselung in den Apps</small></div>
+		<div class="l3"><span lang="en">Server-Server API (federation)</span><span lang="de">Server-Server-API (Föderation)</span><small lang="en">signed events, room DAG, transactions, state resolution</small><small lang="de">unterschriebene Events, Raum-DAG, Transaktionen, State Resolution</small></div>
+		<div class="l4">HTTPS · JSON · DNS · TLS<small lang="en">the ordinary internet</small><small lang="de">das ganz normale Internet</small></div>
+	</div>
+
+	<div class="card tablewrap" style="margin:1.5rem 0">
+		<table class="cmp">
+			<thead><tr><th></th><th>Reticulum</th><th>Matrix</th></tr></thead>
+			<tbody>
+				<tr><td lang="en">Your address</td><td lang="de">Deine Adresse</td><td lang="en">a hash of your key, made by yourself</td><td lang="de">ein Hash deines Schlüssels, selbst erzeugt</td><td lang="en"><code>@name:server</code>, given by your homeserver</td><td lang="de"><code>@name:server</code>, vergeben von deinem Homeserver</td></tr>
+				<tr><td lang="en">Path of a message</td><td lang="de">Weg einer Nachricht</td><td lang="en">hop by hop through the mesh</td><td lang="de">Schritt für Schritt durchs Mesh</td><td lang="en">app → own server → every room server directly → their apps</td><td lang="de">App → eigener Server → jeder Raum-Server direkt → deren Apps</td></tr>
+				<tr><td lang="en">Group chat</td><td lang="de">Gruppenchat</td><td lang="en">a group service that forwards to members</td><td lang="de">ein Gruppendienst, der an Mitglieder weiterleitet</td><td lang="en">a shared event graph, copied on every server</td><td lang="de">ein gemeinsamer Event-Graph, kopiert auf jedem Server</td></tr>
+				<tr><td lang="en">Offline friends</td><td lang="de">Offline-Freunde</td><td lang="en">propagation nodes as mailboxes</td><td lang="de">Propagation-Knoten als Briefkästen</td><td lang="en">the homeserver keeps everything until <code>/sync</code></td><td lang="de">der Homeserver behält alles bis zum <code>/sync</code></td></tr>
+				<tr><td lang="en">Who sees the sender?</td><td lang="de">Wer sieht den Absender?</td><td lang="en">only the recipient, packets have no sender field</td><td lang="de">nur der Empfänger, Pakete haben kein Absenderfeld</td><td lang="en">every server in the room</td><td lang="de">jeder Server im Raum</td></tr>
+				<tr><td lang="en">Runs over</td><td lang="de">Läuft über</td><td lang="en">LoRa, Wi-Fi, serial, TCP, I2P …</td><td lang="de">LoRa, WLAN, seriell, TCP, I2P …</td><td lang="en">the internet (HTTPS)</td><td lang="de">das Internet (HTTPS)</td></tr>
+			</tbody>
+		</table>
+	</div>
+
+	<div class="grid two">
+		<div class="card">
+			<div class="e">🌉</div>
+			<span class="role" lang="en">Bridge</span><span class="role" lang="de">Brücke</span>
+			<h3>rettrix</h3>
+			<p lang="en">Connects a Matrix room with a Reticulum group chat. It joins the group like any member, posts what's said there into the room and sends Matrix messages back to the mesh, one at a time so slow LoRa links aren't flooded. It needs an unencrypted room, because a bridge has to read the text.</p>
+			<p lang="de">Verbindet einen Matrix-Raum mit einem Reticulum-Gruppenchat. Es tritt der Gruppe bei wie jedes Mitglied, stellt das Gesagte in den Raum und schickt Matrix-Nachrichten zurück ins Mesh, eine nach der anderen, damit langsame LoRa-Strecken nicht überlaufen. Es braucht einen unverschlüsselten Raum, denn eine Brücke muss den Text lesen können.</p>
+			<a href="https://github.com/nebocamin/rettrix">github.com/nebocamin/rettrix</a>
+		</div>
+		<div class="card">
+			<div class="e">🕸️</div>
+			<span class="role" lang="en">The other side</span><span class="role" lang="de">Die andere Seite</span>
+			<h3><span lang="en">Reticulum, explained</span><span lang="de">Reticulum, erklärt</span></h3>
+			<p lang="en">The sister page to this one: a network without servers, accounts or internet, where your address is your key and messages find their way hop by hop.</p>
+			<p lang="de">Die Schwesterseite zu dieser: ein Netz ohne Server, Konten oder Internet, in dem deine Adresse dein Schlüssel ist und Nachrichten Schritt für Schritt ihren Weg finden.</p>
+			<a href="../reticulum-explained/index.html"><span lang="en">Reticulum, explained with dots and lines</span><span lang="de">Reticulum, erklärt mit Punkten und Strichen</span></a>
+		</div>
+	</div>
+
+	<div class="card" style="margin-top:1.5rem">
+		<h3 lang="en">Your first room in three steps</h3><h3 lang="de">Dein erster Raum in drei Schritten</h3>
+		<ol class="steps">
+			<li><span lang="en">Pick an app, for example <b>Element</b> or <b>FluffyChat</b>, and a homeserver: a public one, one run by people you trust, or your own.</span><span lang="de">Such dir eine App aus, zum Beispiel <b>Element</b> oder <b>FluffyChat</b>, und einen Homeserver: einen öffentlichen, einen von Leuten, denen du vertraust, oder deinen eigenen.</span></li>
+			<li><span lang="en">Create your account. Then set up the <b>key backup</b> or recovery key right away, so you can still read your encrypted chats on a new device.</span><span lang="de">Leg dein Konto an. Richte dann gleich das <b>Schlüssel-Backup</b> bzw. den Wiederherstellungsschlüssel ein, damit du deine verschlüsselten Chats auch auf einem neuen Gerät lesen kannst.</span></li>
+			<li><span lang="en">Join a room by its alias, like <code>#room:server</code>, or invite friends by their <code>@name:server</code>. Compare emojis with them once to verify each other.</span><span lang="de">Tritt einem Raum über seinen Alias bei, etwa <code>#raum:server</code>, oder lade Freunde über ihren <code>@name:server</code> ein. Vergleicht einmal die Emojis, um euch gegenseitig zu verifizieren.</span></li>
+		</ol>
+	</div>
+</section>
+
+<!-- glossary -->
+<section id="glossary">
+	<h2 lang="en">Little glossary</h2><h2 lang="de">Kleines Glossar</h2>
+	<div class="card">
+		<details><summary>Homeserver</summary>
+			<p lang="en">The server that holds your account and your copies of your rooms. Your apps only ever talk to it.</p>
+			<p lang="de">Der Server, der dein Konto und deine Kopien deiner Räume verwaltet. Deine Apps reden immer nur mit ihm.</p></details>
+		<details><summary>User ID · <code>@name:server</code></summary>
+			<p lang="en">Your Matrix address. The server part tells everyone which homeserver to ask about you.</p>
+			<p lang="de">Deine Matrix-Adresse. Der Serverteil sagt allen, welchen Homeserver sie nach dir fragen müssen.</p></details>
+		<details><summary><span lang="en">Room ID &amp; alias</span><span lang="de">Raum-ID &amp; Alias</span> · <code>!…</code> / <code>#…</code></summary>
+			<p lang="en">The room ID is permanent; since room version 12 it is the hash of the room's create event. An alias like <code>#flurpi:freiburg.social</code> is a readable signpost to it and can be changed.</p>
+			<p lang="de">Die Raum-ID ist dauerhaft; seit Raumversion 12 ist sie der Hash des Create-Events des Raums. Ein Alias wie <code>#flurpi:freiburg.social</code> ist ein lesbarer Wegweiser dorthin und kann geändert werden.</p></details>
+		<details><summary>Event</summary>
+			<p lang="en">Everything in a room is an event: messages, joins, name changes, power levels. Each one is signed, has an ID (<code>$…</code>) and points to earlier events.</p>
+			<p lang="de">Alles in einem Raum ist ein Event: Nachrichten, Beitritte, Namensänderungen, Rechte. Jedes ist unterschrieben, hat eine ID (<code>$…</code>) und zeigt auf frühere Events.</p></details>
+		<details><summary>DAG · <code>prev_events</code></summary>
+			<p lang="en">The room history as a graph: every event names the newest events its server knew. Forks happen when servers write at the same time; later events join them again.</p>
+			<p lang="de">Die Raumgeschichte als Graph: Jedes Event nennt die neuesten Events, die sein Server kannte. Gabelungen entstehen, wenn Server gleichzeitig schreiben; spätere Events führen sie wieder zusammen.</p></details>
+		<details><summary><span lang="en">State &amp; state resolution</span><span lang="de">State &amp; State Resolution</span></summary>
+			<p lang="en">Who is in the room, its name, who may do what: that's the room's <i>state</i>, made of state events. When the graph forks, every server runs the same algorithm to agree on one state.</p>
+			<p lang="de">Wer im Raum ist, wie er heißt, wer was darf: das ist der <i>State</i> des Raums, aus State-Events. Gabelt sich der Graph, rechnet jeder Server denselben Algorithmus, um sich auf einen State zu einigen.</p></details>
+		<details><summary><span lang="en">Federation &amp; transaction</span><span lang="de">Föderation &amp; Transaktion</span></summary>
+			<p lang="en">Servers talking to servers. Events are sent in signed batches (<code>PUT /_matrix/federation/v1/send/{txnId}</code>) directly to every server in the room.</p>
+			<p lang="de">Server, die mit Servern reden. Events werden in unterschriebenen Paketen (<code>PUT /_matrix/federation/v1/send/{txnId}</code>) direkt an jeden Server im Raum geschickt.</p></details>
+		<details><summary><code>/sync</code></summary>
+			<p lang="en">How apps receive news: a long-held request that returns everything since the last token. Missed a lot? <code>limited: true</code>, and the app loads older messages with <code>/messages</code>.</p>
+			<p lang="de">So bekommen Apps Neuigkeiten: eine lange offengehaltene Anfrage, die alles seit der letzten Marke liefert. Viel verpasst? <code>limited: true</code>, und die App lädt Älteres mit <code>/messages</code> nach.</p></details>
+		<details><summary>Olm &amp; Megolm</summary>
+			<p lang="en">The encryption. Megolm locks messages in a room with a key per sending device; Olm is a sealed one-to-one channel between two devices, used to hand out those keys.</p>
+			<p lang="de">Die Verschlüsselung. Megolm verschließt Nachrichten in einem Raum mit einem Schlüssel pro sendendem Gerät; Olm ist ein versiegelter Kanal zwischen genau zwei Geräten, über den diese Schlüssel verteilt werden.</p></details>
+		<details><summary><span lang="en">Verification &amp; cross-signing</span><span lang="de">Verifizierung &amp; Cross-Signing</span></summary>
+			<p lang="en">You check once, by comparing emojis or scanning a QR code, that a person's keys are really theirs. Cross-signing then vouches for all their devices.</p>
+			<p lang="de">Du prüfst einmal, per Emoji-Vergleich oder QR-Code, dass die Schlüssel einer Person wirklich ihre sind. Cross-Signing bürgt dann für alle ihre Geräte.</p></details>
+		<details><summary>EDU</summary>
+			<p lang="en">Ephemeral data: typing notifications, read receipts, presence. Sent between servers, but not stored in the room graph.</p>
+			<p lang="de">Flüchtige Daten: Tipp-Anzeigen, Lesebestätigungen, Online-Status. Werden zwischen Servern geschickt, aber nicht im Raum-Graph gespeichert.</p></details>
+		<details><summary><span lang="en">Bridge &amp; appservice</span><span lang="de">Brücke &amp; Appservice</span></summary>
+			<p lang="en">A program that connects Matrix rooms to another network. Big bridges register as an appservice with a homeserver; small ones like rettrix just log in as a normal user.</p>
+			<p lang="de">Ein Programm, das Matrix-Räume mit einem anderen Netz verbindet. Große Brücken melden sich als Appservice bei einem Homeserver an; kleine wie rettrix melden sich einfach als normaler Nutzer an.</p></details>
+	</div>
+</section>
+
+</main>
+
+<footer>
+	<p lang="en">Matrix is an open standard, looked after by The Matrix.org Foundation. Learn more at <a href="https://matrix.org/">matrix.org</a> and in the <a href="https://spec.matrix.org/">specification</a>.</p>
+	<p lang="de">Matrix ist ein offener Standard, betreut von der Matrix.org Foundation. Mehr dazu auf <a href="https://matrix.org/">matrix.org</a> und in der <a href="https://spec.matrix.org/">Spezifikation</a>.</p>
+	<p lang="en">This page by <a href="https://github.com/nebocamin">nebocamin</a>. A single HTML file, no tracking, works offline.</p>
+	<p lang="de">Diese Seite von <a href="https://github.com/nebocamin">nebocamin</a>. Eine einzelne HTML-Datei, kein Tracking, funktioniert offline.</p>
+</footer>
+
+<script>
+'use strict';
+
+/* ---------- language ---------- */
+let lang = 'en';
+const langListeners = [];
+function setLang(l) {
+	lang = l === 'de' ? 'de' : 'en';
+	document.documentElement.lang = lang;
+	document.documentElement.classList.remove('de', 'en');
+	document.documentElement.classList.add(lang);
+	document.title = lang === 'de' ? 'Matrix, erklärt mit Räumen und Kopien' : 'Matrix, explained with rooms and copies';
+	document.getElementById('room').setAttribute('aria-label', lang === 'de' ? 'Matrix-Raum zum Ausprobieren' : 'Matrix room playground');
+	for (const b of document.querySelectorAll('[data-set-lang]')) b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+	try { localStorage.setItem('lang', lang); } catch (e) {}
+	for (const fn of langListeners) fn();
+}
+const T = (en, de) => ({ en, de });
+const tr = (o) => (typeof o === 'string' ? o : o[lang]);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+for (const b of document.querySelectorAll('[data-set-lang]')) b.addEventListener('click', () => setLang(b.dataset.setLang));
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reducedMotion) { const h = document.getElementById('heroSvg'); if (h.pauseAnimations) h.pauseAnimations(); }
+
+/* ---------- tiny SHA-256 ---------- */
+const sha256 = (() => {
+	const K = new Uint32Array(64), H0 = new Uint32Array(8);
+	const primes = [];
+	for (let n = 2; primes.length < 64; n++) if (primes.every((p) => n % p)) primes.push(n);
+	const frac = (x) => ((x - Math.floor(x)) * 4294967296) >>> 0;
+	primes.forEach((p, i) => { K[i] = frac(Math.cbrt(p)); if (i < 8) H0[i] = frac(Math.sqrt(p)); });
+	const ror = (x, n) => (x >>> n) | (x << (32 - n));
+	return (bytes) => {
+		const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6;
+		const m = new Uint8Array(total); m.set(bytes); m[len] = 0x80;
+		const dv = new DataView(m.buffer);
+		dv.setUint32(total - 4, (len * 8) >>> 0); dv.setUint32(total - 8, Math.floor(len / 536870912));
+		const H = H0.slice(), W = new Uint32Array(64);
+		for (let o = 0; o < total; o += 64) {
+			for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+			for (let i = 16; i < 64; i++) {
+				const a = W[i - 15], b = W[i - 2];
+				W[i] = W[i - 16] + (ror(a, 7) ^ ror(a, 18) ^ (a >>> 3)) + W[i - 7] + (ror(b, 17) ^ ror(b, 19) ^ (b >>> 10));
+			}
+			let [a, b, c, d, e, f, g, h] = H;
+			for (let i = 0; i < 64; i++) {
+				const t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+				const t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+				h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+			}
+			H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+		}
+		const out = new Uint8Array(32), odv = new DataView(out.buffer);
+		H.forEach((v, i) => odv.setUint32(i * 4, v));
+		return out;
+	};
+})();
+const utf8 = (s) => new TextEncoder().encode(s);
+const b64url = (bytes) => {
+	let s = '';
+	for (const b of bytes) s += String.fromCharCode(b);
+	return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+function canonical(v) {
+	if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+	if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+	return JSON.stringify(v);
+}
+const hashId = (sigil, obj) => sigil + b64url(sha256(utf8(canonical(obj))));
+function prettyJson(obj, highlight = []) {
+	let s = esc(JSON.stringify(obj, null, 2));
+	s = s.replace(/^(\s*)(&quot;[^&]*?&quot;):/gm, '$1<span class="k">$2</span>:');
+	for (const h of highlight) s = s.split(esc(h)).join(`<span class="hl">${esc(h)}</span>`);
+	return s;
+}
+function markDiff(now, before) {
+	if (!before || before.length !== now.length) return { html: esc(now), changed: before ? now.length : 0 };
+	let html = '', changed = 0;
+	for (let i = 0; i < now.length; i++) {
+		if (now[i] !== before[i]) { html += '<span class="chg">' + esc(now[i]) + '</span>'; changed++; } else html += esc(now[i]);
+	}
+	return { html, changed };
+}
+
+/* ---------- 1: addresses ---------- */
+const PRESETS = ['freiburg.social', 'matrix.org', 'tchncs.de'];
+const idState = { ts: 1781277600000, prevRoom: null, prevEvent: null, reason: null };
+const presetBox = document.getElementById('serverPresets');
+for (const p of PRESETS) {
+	const b = document.createElement('button');
+	b.type = 'button'; b.className = 'btn small'; b.textContent = p; b.dataset.server = p;
+	b.addEventListener('click', () => { bumpIds('server'); document.getElementById('idServer').value = p; renderIds(); });
+	presetBox.append(b);
+}
+function idParts() {
+	const name = document.getElementById('idName').value.trim();
+	const server = document.getElementById('idServer').value.trim().toLowerCase();
+	return { name, server };
+}
+function renderIds() {
+	const { name, server } = idParts();
+	const lp = name.toLowerCase();
+	const okName = /^[a-z0-9._=\-/+]+$/.test(lp);
+	const okServer = /^[a-z0-9.-]+(:\d{1,5})?$/.test(server) && server.includes('.');
+	const shownName = lp || '…', shownServer = server || '…';
+	document.getElementById('mxid').innerHTML = `<span class="sig">@</span><span class="lp">${esc(shownName)}</span><span class="sig">:</span><span class="sv">${esc(shownServer)}</span>`;
+	let warn = '';
+	if (!lp) warn = lang === 'de' ? 'Tipp einen Namen ein.' : 'Type a name.';
+	else if (name !== lp) warn = lang === 'de' ? 'Matrix-Namen sind kleingeschrieben, deshalb wird daraus ' + lp + '.' : 'Matrix names are lowercase, so this becomes ' + lp + '.';
+	if (lp && !okName) warn = lang === 'de' ? 'Erlaubt sind a–z, 0–9 und . _ = - / +' : 'Allowed are a–z, 0–9 and . _ = - / +';
+	else if (!okServer) warn = lang === 'de' ? 'Der Server ist ein Domainname, etwa freiburg.social.' : 'The server is a domain name, like freiburg.social.';
+	document.getElementById('idWarn').textContent = warn;
+	for (const b of presetBox.children) b.setAttribute('aria-pressed', String(b.dataset.server === server));
+	const host = server.replace(/:\d+$/, '') || 'example.org';
+	const known = host === 'matrix.org'
+		? { client: 'matrix-client.matrix.org', server: 'matrix-federation.matrix.org:443' }
+		: { client: 'matrix.' + host, server: 'matrix.' + host + ':443' };
+	document.getElementById('wkClient').innerHTML =
+		`GET https://${esc(host)}/.well-known/matrix/client<br>→ {"m.homeserver": {"base_url": "https://<b>${esc(known.client)}</b>"}}`;
+	document.getElementById('wkServer').innerHTML =
+		`GET https://${esc(host)}/.well-known/matrix/server<br>→ {"m.server": "<b>${esc(known.server)}</b>"}`;
+	renderRoom();
+}
+function renderRoom() {
+	const { name, server } = idParts();
+	const sender = `@${name.toLowerCase() || 'you'}:${server || 'freiburg.social'}`;
+	const create = {
+		type: 'm.room.create',
+		sender,
+		content: { room_version: '12' },
+		origin_server_ts: idState.ts,
+		prev_events: [],
+		auth_events: [],
+		depth: 1,
+	};
+	const roomId = hashId('!', create);
+	const msg = {
+		type: 'm.room.message',
+		room_id: roomId,
+		sender,
+		content: { msgtype: 'm.text', body: 'Pizza? 🍕' },
+		origin_server_ts: idState.ts + 42000,
+		prev_events: ['$' + roomId.slice(1)],
+		depth: 2,
+	};
+	const eventId = hashId('$', msg);
+	document.getElementById('createJson').innerHTML = prettyJson(create, idState.reason === 'server' || idState.reason === 'name' ? [sender] : idState.reason === 'ts' ? [String(idState.ts)] : []);
+	const rd = markDiff(roomId, idState.prevRoom);
+	const ed = markDiff(eventId, idState.prevEvent);
+	document.getElementById('roomId').innerHTML = rd.html;
+	document.getElementById('eventId').innerHTML = ed.html;
+	const aliasServer = (server && /^[a-z0-9.-]+(:\d{1,5})?$/.test(server)) ? server : 'freiburg.social';
+	document.getElementById('roomAlias').innerHTML = `#flurpi:${esc(aliasServer)} → ${esc(roomId.slice(0, 12))}…`;
+	const note = document.getElementById('diffnote');
+	if (idState.prevRoom && idState.prevRoom !== roomId) {
+		const what = idState.reason === 'ts'
+			? (lang === 'de' ? 'Nur die Uhrzeit im Create-Event hat sich geändert' : 'Only the time in the create event changed')
+			: (lang === 'de' ? 'Nur der Absender im Create-Event hat sich geändert' : 'Only the sender in the create event changed');
+		note.textContent = lang === 'de'
+			? `${what}, und ${rd.changed} von ${roomId.length - 1} Zeichen der Raum-ID sind anders. Ein Hash verrät nichts über seinen Inhalt, lässt sich aber von jedem nachrechnen.`
+			: `${what}, and ${rd.changed} of ${roomId.length - 1} characters of the room ID are different. A hash reveals nothing about its input, but anyone can recompute it.`;
+	} else note.textContent = '';
+	idState.lastRoom = roomId; idState.lastEvent = eventId;
+}
+function bumpIds(reason) {
+	idState.prevRoom = idState.lastRoom; idState.prevEvent = idState.lastEvent; idState.reason = reason;
+}
+document.getElementById('idName').addEventListener('input', () => { bumpIds('name'); renderIds(); });
+document.getElementById('idServer').addEventListener('input', () => { bumpIds('server'); renderIds(); });
+document.getElementById('newRoom').addEventListener('click', () => {
+	bumpIds('ts');
+	idState.ts += 1000 + Math.floor(Math.random() * 600000);
+	renderIds();
+});
+langListeners.push(renderIds);
+
+/* ---------- 2: room playground ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, parent) => {
+	const el = document.createElementNS(NS, tag);
+	for (const k in attrs) el.setAttribute(k, attrs[k]);
+	if (parent) parent.append(el);
+	return el;
+};
+const SRV = {
+	g: { x: 270, y: 200, name: 'freiburg.social', color: '#2a9d8f' },
+	m: { x: 560, y: 80, name: 'matrix.org', color: '#3d7dd8' },
+	t: { x: 560, y: 320, name: 'tchncs.de', color: '#8a6fdf' },
+};
+const CLI = {
+	you: { x: 80, y: 200, s: 'g', icon: '💻', app: 'Element', color: '#3d7dd8', name: T('You', 'Du') },
+	mia: { x: 750, y: 80, s: 'm', icon: '📱', app: 'FluffyChat', color: '#e05f86', name: T('Mia', 'Mia') },
+	madpico: { x: 750, y: 320, s: 't', icon: '🧩', app: 'Cinny', color: '#2a9d8f', name: T('madpico', 'madpico') },
+};
+const FED = [['g', 'm'], ['g', 't'], ['m', 't']];
+const SAY = {
+	you: [T('Pizza tonight? 🍕', 'Pizza heute Abend? 🍕'), T('8 pm at the club?', '20 Uhr im Verein?'), T('I bring the LoRa radio 📻', 'Ich bring das LoRa-Funkgerät mit 📻'), T('Who is in?', 'Wer ist dabei?')],
+	mia: [T('Yes! 🙌', 'Ja! 🙌'), T('On the train 🚆', 'Sitze im Zug 🚆'), T('Make it 8:30?', 'Lieber 20:30?'), T('🎉', '🎉')],
+	madpico: [T('I\'m in 🧩', 'Bin dabei 🧩'), T('Bringing my Pico', 'Bring meinen Pico mit'), T('No pineapple please', 'Bitte keine Ananas'), T('👍', '👍')],
+};
+const sn = (s) => SRV[s].name;
+const cn = (c) => tr(CLI[c].name);
+const pt = (id) => SRV[id] || CLI[id];
+const room = {};
+const edgeEls = {};
+const nodeEls = {};
+let logItems = [];
+
+function buildRoomMap() {
+	const ge = document.getElementById('g-edges'), gn = document.getElementById('g-nodes');
+	for (const c in CLI) {
+		const a = CLI[c], b = SRV[a.s];
+		const g = svgEl('g', { class: 'edge cs' }, ge);
+		svgEl('line', { class: 'vis', x1: a.x, y1: a.y, x2: b.x, y2: b.y }, g);
+	}
+	for (const [a, b] of FED) {
+		const A = SRV[a], B = SRV[b], key = a + b;
+		const g = svgEl('g', { class: 'edge fed', tabindex: '0', role: 'button' }, ge);
+		svgEl('line', { class: 'vis', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		svgEl('line', { class: 'hit', x1: A.x, y1: A.y, x2: B.x, y2: B.y }, g);
+		const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+		svgEl('text', { class: 'cut', x: mx, y: my }, g).textContent = '✂️';
+		const q = svgEl('g', { class: 'qbadge' }, g);
+		svgEl('circle', { r: 10 }, q);
+		svgEl('text', {}, q);
+		edgeEls[key] = { g, q, mx, my };
+		g.addEventListener('click', () => toggleEdge(a, b));
+		g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleEdge(a, b); } });
+	}
+	for (const s in SRV) {
+		const n = SRV[s];
+		const g = svgEl('g', { class: 'node server', transform: `translate(${n.x},${n.y})` }, gn);
+		svgEl('circle', { class: 'body', r: 28, stroke: n.color }, g);
+		svgEl('text', { class: 'icon' }, g).textContent = '🗄️';
+		svgEl('text', { class: 'label', y: 48 }, g).textContent = n.name;
+		const bd = svgEl('g', { class: 'badge', transform: 'translate(21,-21)' }, g);
+		svgEl('circle', { r: 10 }, bd);
+		svgEl('text', {}, bd);
+		nodeEls[s] = { g, badge: bd };
+	}
+	for (const c in CLI) {
+		const n = CLI[c];
+		const g = svgEl('g', { class: 'node client', transform: `translate(${n.x},${n.y})` }, gn);
+		svgEl('circle', { class: 'body', r: 25, stroke: n.color }, g);
+		svgEl('text', { class: 'icon' }, g).textContent = n.icon;
+		const label = svgEl('text', { class: 'label', y: 45 }, g);
+		const sub = svgEl('text', { class: 'sub', y: 60 }, g);
+		sub.textContent = n.app;
+		nodeEls[c] = { g, label };
+	}
+}
+function resetRoom() {
+	room.gen = (room.gen || 0) + 1;
+	room.seq = 0;
+	room.events = { 0: { id: 0, sender: 'you', origin: 'g', prev: [], create: true } };
+	room.copies = { g: [0], m: [0], t: [0] };
+	room.filled = { g: new Set(), m: new Set(), t: new Set() };
+	room.outbox = {};
+	for (const a in SRV) for (const b in SRV) if (a !== b) room.outbox[a + '>' + b] = [];
+	room.broken = new Set();
+	room.busy = 0;
+	room.said = { you: 0, mia: 0, madpico: 0 };
+	logItems = [];
+	document.getElementById('g-fx').replaceChildren();
+	log(T('👋 The room starts with one event, 🏗️ m.room.create. All three servers have a copy. Send something!',
+		'👋 Der Raum beginnt mit einem Event, 🏗️ m.room.create. Alle drei Server haben eine Kopie. Schick etwas!'));
+	renderRoomAll();
+}
+const edgeKey = (a, b) => FED.find(([x, y]) => (x === a && y === b) || (x === b && y === a)).join('');
+const isBroken = (a, b) => room.broken.has(edgeKey(a, b));
+function tips(s) {
+	const have = new Set(room.copies[s]);
+	const referenced = new Set();
+	for (const id of have) for (const p of room.events[id].prev) referenced.add(p);
+	return [...have].filter((id) => !referenced.has(id)).sort((x, y) => x - y);
+}
+function ancestors(id) {
+	const out = new Set(), stack = [...room.events[id].prev];
+	while (stack.length) {
+		const p = stack.pop();
+		if (out.has(p)) continue;
+		out.add(p);
+		stack.push(...room.events[p].prev);
+	}
+	return out;
+}
+const evLabel = (id) => `#${id}`;
+function log(item) {
+	logItems.unshift(item);
+	if (logItems.length > 40) logItems.length = 40;
+	renderLog();
+}
+function renderLog() {
+	document.getElementById('log').innerHTML = logItems.map((i) => `<li>${esc(tr(i))}</li>`).join('');
+}
+function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function fly(from, to, label, color, dur = 900) {
+	const A = pt(from), B = pt(to);
+	const fx = document.getElementById('g-fx');
+	const g = svgEl('g', {}, fx);
+	svgEl('circle', { r: 14, fill: 'var(--card)', stroke: color, 'stroke-width': 3 }, g);
+	svgEl('text', { 'font-size': 14 }, g).textContent = label;
+	const d = reducedMotion ? 1 : dur;
+	return new Promise((resolve) => {
+		const t0 = performance.now();
+		const step = (now) => {
+			const k = Math.min(1, (now - t0) / d);
+			const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+			g.setAttribute('transform', `translate(${A.x + (B.x - A.x) * e},${A.y + (B.y - A.y) * e})`);
+			if (k < 1) requestAnimationFrame(step); else { g.remove(); resolve(); }
+		};
+		requestAnimationFrame(step);
+	});
+}
+function ping(id) {
+	const g = nodeEls[id].g;
+	g.classList.remove('ping'); void g.getBBox(); g.classList.add('ping');
+	setTimeout(() => g.classList.remove('ping'), 520);
+}
+function addToCopy(s, ids, filled) {
+	const fresh = ids.filter((id) => !room.copies[s].includes(id)).sort((x, y) => x - y);
+	for (const id of fresh) {
+		room.copies[s].push(id);
+		if (filled) room.filled[s].add(id);
+	}
+	return fresh;
+}
+async function sendFrom(c) {
+	if (room.busy) return;
+	room.busy++; renderRoomAll();
+	const s = CLI[c].s;
+	const text = SAY[c][room.said[c]++ % SAY[c].length];
+	await fly(c, s, '🔒', CLI[c].color, 700);
+	const ev = { id: ++room.seq, sender: c, origin: s, prev: tips(s), text };
+	room.events[ev.id] = ev;
+	addToCopy(s, [ev.id]);
+	ping(s);
+	const prevTxt = ev.prev.map(evLabel).join(' + ');
+	log(ev.prev.length > 1
+		? T(`🔀 ${sn(s)} accepts ${cn(c)}'s message as ${evLabel(ev.id)}. prev_events: ${prevTxt}, two tips, so this event ties the fork together.`,
+			`🔀 ${sn(s)} nimmt ${cn(c)}s Nachricht als ${evLabel(ev.id)} an. prev_events: ${prevTxt}, zwei Spitzen, dieses Event knotet die Gabelung zusammen.`)
+		: T(`📤 ${cn(c)} → ${sn(s)}: “${tr(text)}”. The server signs it as ${evLabel(ev.id)}, prev_events: ${prevTxt}.`,
+			`📤 ${cn(c)} → ${sn(s)}: „${tr(text)}“. Der Server unterschreibt es als ${evLabel(ev.id)}, prev_events: ${prevTxt}.`));
+	renderRoomAll();
+	const jobs = [deliverLocal(s, [ev.id])];
+	const others = Object.keys(SRV).filter((x) => x !== s);
+	const queued = [];
+	for (const to of others) {
+		if (isBroken(s, to)) {
+			room.outbox[s + '>' + to].push(ev.id);
+			queued.push(to);
+			continue;
+		}
+		jobs.push(fly(s, to, '🔒', 'var(--violet)', 1000).then(() => receive(to, [ev.id], s)));
+	}
+	if (queued.length) {
+		log(T(`⏳ ${sn(s)} can't reach ${queued.map(sn).join(', ')}. ${evLabel(ev.id)} waits in the outbox. Nobody else forwards it.`,
+			`⏳ ${sn(s)} erreicht ${queued.map(sn).join(', ')} nicht. ${evLabel(ev.id)} wartet im Postausgang. Niemand sonst leitet es weiter.`));
+	}
+	renderRoomAll();
+	await Promise.all(jobs);
+	room.busy--; renderRoomAll();
+}
+async function receive(to, ids, from) {
+	const gen = room.gen;
+	const known = ids.filter((id) => room.copies[to].includes(id));
+	const need = new Set();
+	for (const id of ids) for (const a of ancestors(id)) if (!room.copies[to].includes(a)) need.add(a);
+	const missing = [...need].filter((id) => !ids.includes(id)).sort((x, y) => x - y);
+	const fresh = [];
+	if (missing.length) {
+		log(T(`🕳️ ${sn(to)} sees prev_events it doesn't know: ${missing.map(evLabel).join(', ')}. Before storing, it asks ${sn(from)}: get_missing_events.`,
+			`🕳️ ${sn(to)} sieht prev_events, die es nicht kennt: ${missing.map(evLabel).join(', ')}. Bevor es speichert, fragt es ${sn(from)}: get_missing_events.`));
+		renderRoomAll();
+		await fly(to, from, '❓', 'var(--orange)', 700);
+		await fly(from, to, '📦', 'var(--orange)', 700);
+		if (gen !== room.gen) return;
+		const got = addToCopy(to, missing, true);
+		fresh.push(...got);
+		log(T(`📦 ${sn(from)} sends ${got.map(evLabel).join(', ')}. The hole in ${sn(to)}'s copy is filled.`,
+			`📦 ${sn(from)} schickt ${got.map(evLabel).join(', ')}. Das Loch in der Kopie von ${sn(to)} ist gestopft.`));
+	}
+	const stored = addToCopy(to, ids);
+	fresh.push(...stored);
+	if (stored.length) {
+		log(T(`📥 ${sn(to)} checks the signature and stores ${stored.map(evLabel).join(', ')}.`,
+			`📥 ${sn(to)} prüft die Unterschrift und speichert ${stored.map(evLabel).join(', ')}.`));
+	}
+	const already = known.length;
+	if (already) {
+		log(T(`👌 ${sn(to)} already had ${already} of these events and skips them.`,
+			`👌 ${sn(to)} hatte ${already} dieser Events schon und überspringt sie.`));
+	}
+	ping(to);
+	renderRoomAll();
+	if (fresh.length) await deliverLocal(to, fresh);
+}
+async function deliverLocal(s, ids) {
+	const c = Object.keys(CLI).find((x) => CLI[x].s === s);
+	await fly(s, c, ids.length > 1 ? '📥' + ids.length : '📥', CLI[c].color, 600);
+	ping(c);
+	const own = ids.filter((id) => room.events[id].sender === c).length;
+	if (ids.length > own) {
+		const many = ids.length > 1;
+		log(T(`📱 ${c === 'you' ? 'Your' : cn(c) + '\'s'} ${CLI[c].app} gets ${ids.map(evLabel).join(', ')} via /sync and decrypts ${many ? 'them' : 'it'}.`,
+			`📱 ${c === 'you' ? 'Dein' : cn(c) + 's'} ${CLI[c].app} bekommt ${ids.map(evLabel).join(', ')} per /sync und entschlüsselt ${many ? 'sie' : 'es'}.`));
+	}
+	renderRoomAll();
+}
+async function toggleEdge(a, b) {
+	if (room.busy) return;
+	const key = edgeKey(a, b);
+	if (!room.broken.has(key)) {
+		room.broken.add(key);
+		log(T(`✂️ ${sn(a)} ↔ ${sn(b)} cut. Both still serve their own people; events for the other side will wait.`,
+			`✂️ ${sn(a)} ↔ ${sn(b)} durchgeschnitten. Beide bedienen weiter ihre eigenen Leute; Events für die andere Seite warten.`));
+		renderRoomAll();
+		return;
+	}
+	room.broken.delete(key);
+	room.busy++;
+	log(T(`🔧 ${sn(a)} ↔ ${sn(b)} repaired. The outboxes are sent.`, `🔧 ${sn(a)} ↔ ${sn(b)} repariert. Die Postausgänge gehen raus.`));
+	renderRoomAll();
+	const jobs = [];
+	for (const [x, y] of [[a, b], [b, a]]) {
+		const q = room.outbox[x + '>' + y];
+		if (!q.length) continue;
+		const ids = q.splice(0);
+		log(T(`📨 ${sn(x)} → ${sn(y)}: one transaction with ${ids.map(evLabel).join(', ')}.`,
+			`📨 ${sn(x)} → ${sn(y)}: eine Transaktion mit ${ids.map(evLabel).join(', ')}.`));
+		jobs.push(fly(x, y, '📦' + ids.length, 'var(--orange)', 1000).then(() => receive(y, ids, x)));
+	}
+	if (!jobs.length) log(T('Nothing was waiting.', 'Es hat nichts gewartet.'));
+	renderRoomAll();
+	await Promise.all(jobs);
+	room.busy--;
+	renderRoomAll();
+}
+function renderRoomAll() {
+	if (!room.copies) return;
+	for (const [a, b] of FED) {
+		const key = a + b, el = edgeEls[key];
+		const broken = room.broken.has(key);
+		el.g.classList.toggle('broken', broken);
+		el.g.setAttribute('aria-label', `${sn(a)} ↔ ${sn(b)}: ${broken ? (lang === 'de' ? 'getrennt, klicken zum Reparieren' : 'cut, click to repair') : (lang === 'de' ? 'klicken zum Durchschneiden' : 'click to cut')}`);
+		const n = room.outbox[a + '>' + b].length + room.outbox[b + '>' + a].length;
+		el.q.style.display = n ? '' : 'none';
+		el.q.setAttribute('transform', `translate(${el.mx + 16},${el.my - 16})`);
+		el.q.querySelector('text').textContent = n;
+	}
+	for (const s in SRV) nodeEls[s].badge.querySelector('text').textContent = room.copies[s].length;
+	for (const c in CLI) nodeEls[c].label.textContent = cn(c);
+	const box = document.getElementById('copiesBox');
+	box.innerHTML = Object.keys(SRV).map((s) => {
+		const t = tips(s);
+		const evs = room.copies[s].map((id) => {
+			const e = room.events[id];
+			const color = e.create ? 'var(--line)' : CLI[e.sender].color;
+			const title = e.create ? 'm.room.create' : `${cn(e.sender)}: ${tr(e.text)} · prev_events ${e.prev.map(evLabel).join(', ')}`;
+			const cls = ['ev', room.filled[s].has(id) ? 'filled' : '', e.prev.length > 1 ? 'merge' : ''].join(' ');
+			return `<span class="${cls}" style="border-color:${color}" title="${esc(title)}">${e.create ? '🏗️' : CLI[e.sender].icon}${id ? evLabel(id) : ''}</span>`;
+		}).join('');
+		const out = Object.keys(SRV).filter((x) => x !== s && room.outbox[s + '>' + x].length)
+			.map((x) => `⏳ → ${esc(sn(x))}: ${room.outbox[s + '>' + x].map(evLabel).join(', ')}`).join('<br>');
+		const tipTxt = t.length > 1
+			? `<span class="fork">🍴 ${lang === 'de' ? `${t.length} Spitzen (Gabelung)` : `${t.length} tips (fork)`}: ${t.map(evLabel).join(', ')}</span>`
+			: `${lang === 'de' ? 'Spitze' : 'tip'}: <b>${t.map((id) => id ? evLabel(id) : '🏗️').join(', ')}</b>`;
+		return `<div class="card copy"><h3><span class="dot" style="background:${SRV[s].color};width:.7rem;height:.7rem;border-radius:50%;display:inline-block"></span>${esc(sn(s))}</h3>` +
+			`<div class="evs">${evs}</div><p class="meta">${room.copies[s].length} ${lang === 'de' ? (room.copies[s].length === 1 ? 'Event' : 'Events') : (room.copies[s].length === 1 ? 'event' : 'events')} · ${tipTxt}${out ? '<br>' + out : ''}</p></div>`;
+	}).join('');
+	const sb = document.getElementById('sendBtns');
+	if (!sb.children.length) {
+		for (const c in CLI) {
+			const b = document.createElement('button');
+			b.type = 'button'; b.className = 'btn small'; b.dataset.send = c;
+			b.addEventListener('click', () => sendFrom(c));
+			sb.append(b);
+		}
+	}
+	for (const b of sb.children) {
+		const c = b.dataset.send;
+		b.innerHTML = `<span class="dot" style="background:${CLI[c].color}"></span>${CLI[c].icon} ${esc(cn(c))}`;
+		b.disabled = room.busy > 0;
+	}
+	document.getElementById('resetRoom').disabled = room.busy > 0;
+	renderLog();
+}
+document.getElementById('resetRoom').addEventListener('click', () => { if (!room.busy) resetRoom(); });
+buildRoomMap();
+resetRoom();
+langListeners.push(renderRoomAll);
+
+/* ---------- 3: envelope ---------- */
+const env = { view: 'server', e2ee: true };
+function renderPacket(flip) {
+	const el = document.getElementById('packet');
+	const de = lang === 'de';
+	const ts = de ? '1781277600000 · heute, 20:00 Uhr' : '1781277600000 · today, 8:00 pm';
+	let rows;
+	if (env.view === 'server') {
+		rows = [
+			['type', env.e2ee ? '<span class="meta">m.room.encrypted</span>' : '<span class="meta">m.room.message</span>'],
+			['sender', `<span class="meta">@you:freiburg.social</span> ${de ? '👁 sichtbar' : '👁 visible'}`],
+			['room_id', `<span class="meta">!fLuRp1x…</span> ${de ? '👁 sichtbar' : '👁 visible'}`],
+			['origin_server_ts', `<span class="meta">${ts}</span>`],
+		];
+		if (env.e2ee) {
+			rows.push(['algorithm', 'm.megolm.v1.aes-sha2']);
+			rows.push(['session_id', 'Xh3kP0…']);
+			rows.push(['ciphertext', '<span class="locked">🔒 AwgAEnAcK7v1Rq9…pZ0dW3eB8sYc ' + (de ? '(Rauschen)' : '(noise)') + '</span>']);
+		} else {
+			rows.push(['body', `<span class="bad">${de ? 'Pizza heute Abend? 🍕 — lesbar für jeden Server im Raum' : 'Pizza tonight? 🍕 — readable by every server in the room'}</span>`]);
+		}
+		rows.push(['signatures', 'freiburg.social ed25519 ✓']);
+	} else {
+		rows = [
+			[de ? 'von' : 'from', `<span class="open">${de ? 'Du · Element · Gerät verifiziert 🛡️' : 'You · Element · device verified 🛡️'}</span>`],
+			[de ? 'Nachricht' : 'message', `<span class="open">${de ? 'Pizza heute Abend? 🍕' : 'Pizza tonight? 🍕'}</span>`],
+			[de ? 'Schlüssel' : 'key', env.e2ee
+				? `<span class="open">${de ? 'Megolm-Sitzung Xh3kP0…, kam per Olm direkt von deinem Gerät' : 'Megolm session Xh3kP0…, arrived via Olm straight from your device'}</span>`
+				: `<span class="bad">${de ? 'keiner nötig — der Raum ist unverschlüsselt' : 'none needed — the room is unencrypted'}</span>`],
+			[de ? 'Haken' : 'ticks', `<span class="open">${de ? '✓ dein Server hat es · 👀 Mia hat es gelesen (Lesebestätigung)' : '✓ your server has it · 👀 Mia read it (read receipt)'}</span>`],
+		];
+	}
+	el.innerHTML = rows.map(([k, v]) => `<div class="row"><b>${esc(k)}</b><span>${v}</span></div>`).join('');
+	if (flip && !reducedMotion) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+	for (const b of document.querySelectorAll('#envelope [data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === env.view));
+	const tg = document.getElementById('e2eeToggle');
+	tg.setAttribute('aria-pressed', String(env.e2ee));
+	tg.textContent = env.e2ee
+		? (de ? '🔐 Verschlüsselung an (klicken zum Ausschalten)' : '🔐 Encryption on (click to switch off)')
+		: (de ? '🔓 Verschlüsselung aus (klicken zum Einschalten)' : '🔓 Encryption off (click to switch on)');
+}
+for (const b of document.querySelectorAll('#envelope [data-view]')) b.addEventListener('click', () => { env.view = b.dataset.view; renderPacket(true); });
+document.getElementById('e2eeToggle').addEventListener('click', () => { env.e2ee = !env.e2ee; renderPacket(true); });
+langListeners.push(() => renderPacket(false));
+
+/* ---------- 4: sync ---------- */
+const LIMIT = 3;
+const SYNC_SAY = [T('Pizza tonight? 🍕', 'Pizza heute Abend? 🍕'), T('8 pm at the club?', '20 Uhr im Verein?'), T('kulu brings the salad 🥗', 'kulu bringt den Salat mit 🥗'),
+	T('I bring the LoRa radio 📻', 'Ich bring das LoRa-Funkgerät mit 📻'), T('Who has the key to the club?', 'Wer hat den Vereinsschlüssel?'), T('Found it 🔑', 'Gefunden 🔑'),
+	T('Table for five ✅', 'Tisch für fünf ✅'), T('See you! 👋', 'Bis gleich! 👋')];
+const sync = {};
+function resetSync() {
+	sync.online = true; sync.store = []; sync.shown = []; sync.older = []; sync.n = 0; sync.token = 71; sync.batch = 0;
+	sync.req = null; sync.res = null; sync.fresh = new Set();
+}
+const sEvent = (m) => ({ type: 'm.room.encrypted', sender: '@you:freiburg.social', event_id: '$ev' + m.n + '…', content: { ciphertext: '🔒…' } });
+function syncSend() {
+	const m = { n: ++sync.n, text: SYNC_SAY[(sync.n - 1) % SYNC_SAY.length] };
+	if (sync.online) {
+		const since = 's' + sync.token;
+		sync.token++;
+		sync.req = `GET /_matrix/client/v3/sync?since=${since}&timeout=30000`;
+		sync.res = { next_batch: 's' + sync.token, rooms: { join: { '!fLuRp1x…': { timeline: { events: [sEvent(m)], limited: false } } } } };
+		sync.fresh = new Set([m.n]);
+		sync.shown.push(m);
+		sync.note = T('⚡ Mia\'s app was already waiting with an open /sync. The server answers right away.',
+			'⚡ Mias App wartete schon mit einem offenen /sync. Der Server antwortet sofort.');
+	} else {
+		sync.store.push(m);
+		sync.note = null;
+	}
+	renderSync();
+}
+function syncToggle() {
+	sync.online = !sync.online;
+	sync.fresh = new Set();
+	if (!sync.online) {
+		sync.req = null; sync.res = null;
+		sync.note = T('📴 Mia\'s phone is off. Nobody is asking. Her homeserver just keeps everything.',
+			'📴 Mias Telefon ist aus. Niemand fragt nach. Ihr Homeserver behält einfach alles.');
+	} else {
+		const since = 's' + sync.token;
+		sync.token += Math.max(1, sync.store.length);
+		const batch = sync.store.slice(-LIMIT);
+		const older = sync.store.slice(0, -LIMIT);
+		const limited = older.length > 0;
+		sync.req = `GET /_matrix/client/v3/sync?since=${since}&timeout=30000`;
+		const tl = { events: batch.map(sEvent), limited };
+		if (limited) tl.prev_batch = 't' + (++sync.batch) + '-' + since;
+		sync.res = { next_batch: 's' + sync.token, rooms: batch.length ? { join: { '!fLuRp1x…': { timeline: tl } } } : {} };
+		if (limited) {
+			// like real clients: drop the old timeline and start again behind a gap
+			sync.older = [...sync.older, ...sync.shown.filter((x) => !x.gap), ...older];
+			sync.prevBatch = tl.prev_batch;
+			sync.shown = [{ gap: true }];
+		}
+		sync.shown.push(...batch);
+		sync.fresh = new Set(batch.map((x) => x.n));
+		sync.store = [];
+		sync.note = batch.length
+			? (limited
+				? T(`📥 One /sync, newest ${batch.length} messages. limited: true, so ${older.length} older ones sit behind a gap.`,
+					`📥 Ein /sync, die neuesten ${batch.length} Nachrichten. limited: true, also stecken ${older.length} ältere hinter einer Lücke.`)
+				: T(`📥 One /sync brings all ${batch.length} missed message${batch.length === 1 ? '' : 's'}.`,
+					`📥 Ein /sync bringt ${batch.length === 1 ? 'die verpasste Nachricht' : `alle ${batch.length} verpassten Nachrichten`}.`))
+			: T('📶 Back online. Nothing new, so the /sync waits up to 30 s and then answers with an empty list.',
+				'📶 Wieder online. Nichts Neues, also wartet der /sync bis zu 30 s und antwortet dann mit einer leeren Liste.');
+	}
+	renderSync();
+}
+function syncOlder() {
+	if (!sync.older.length) return;
+	const chunk = sync.older.slice(-LIMIT).reverse();
+	sync.older = sync.older.slice(0, -LIMIT);
+	const from = sync.prevBatch;
+	sync.req = `GET /_matrix/client/v3/rooms/!fLuRp1x…/messages?from=${from}&dir=b&limit=${LIMIT}`;
+	const res = { chunk: chunk.map(sEvent), start: from };
+	if (sync.older.length) { sync.prevBatch = 't' + (++sync.batch) + '-older'; res.end = sync.prevBatch; }
+	sync.res = res;
+	const gi = sync.shown.findIndex((x) => x.gap);
+	const ordered = chunk.slice().reverse();
+	if (sync.older.length) sync.shown.splice(gi + 1, 0, ...ordered);
+	else sync.shown.splice(gi, 1, ...ordered);
+	sync.fresh = new Set(chunk.map((x) => x.n));
+	sync.scrollUp = true;
+	sync.note = sync.older.length
+		? T(`⬆️ /messages walks backwards (dir=b) and fills in ${chunk.length} more. ${sync.older.length} still above.`,
+			`⬆️ /messages geht rückwärts (dir=b) und füllt ${chunk.length} weitere auf. ${sync.older.length} sind noch weiter oben.`)
+		: T('⬆️ /messages walks backwards (dir=b). The gap is closed, Mia has seen everything.',
+			'⬆️ /messages geht rückwärts (dir=b). Die Lücke ist zu, Mia hat alles gesehen.');
+	renderSync();
+}
+function renderSync() {
+	const de = lang === 'de';
+	document.getElementById('syncMia').textContent = sync.online
+		? (de ? '📴 Mias Telefon ausschalten' : '📴 Switch Mia\'s phone off')
+		: (de ? '📶 Mias Telefon einschalten' : '📶 Switch Mia\'s phone on');
+	const st = document.getElementById('syncStore');
+	st.textContent = !sync.online
+		? (sync.store.length
+			? (de ? `🗄️ matrix.org hebt ${sync.store.length} ${sync.store.length === 1 ? 'Event' : 'Events'} für Mia auf.` : `🗄️ matrix.org keeps ${sync.store.length} event${sync.store.length === 1 ? '' : 's'} for Mia.`)
+			: (de ? '🗄️ matrix.org wartet. Schreib ein paar Nachrichten.' : '🗄️ matrix.org is waiting. Write a few messages.'))
+		: (sync.note ? tr(sync.note) : (de ? 'Mia ist online. Schreib etwas, oder schalte ihr Telefon aus.' : 'Mia is online. Write something, or switch her phone off.'));
+	if (!sync.online && sync.note && !sync.store.length) st.textContent = tr(sync.note);
+	document.getElementById('syncReq').textContent = sync.req || (de ? '(keine Anfrage offen)' : '(no request open)');
+	document.getElementById('syncRes').innerHTML = sync.res ? prettyJson(sync.res) : (de ? '…' : '…');
+	document.getElementById('syncOlder').hidden = !(sync.online && sync.older.length);
+	const ph = document.getElementById('phone');
+	ph.classList.toggle('off', !sync.online);
+	document.getElementById('phoneState').textContent = sync.online ? (de ? '📶 online' : '📶 online') : (de ? '📴 aus' : '📴 off');
+	const shown = sync.shown;
+	const box = document.getElementById('phoneMsgs');
+	box.innerHTML = shown.length
+		? shown.map((m) => m.gap
+			? `<div class="gap">⋯ ${de ? 'ältere Nachrichten noch nicht geladen' : 'older messages not loaded yet'} ⋯</div>`
+			: `<div class="bubble${sync.fresh.has(m.n) ? ' new' : ''}"><small>${de ? 'Du' : 'You'} · #${m.n}</small>${esc(tr(m.text))}</div>`).join('')
+		: `<div class="gap">${de ? 'noch keine Nachrichten' : 'no messages yet'}</div>`;
+	const first = box.querySelector('.bubble.new');
+	if (sync.scrollUp && first) box.scrollTop = Math.max(0, first.offsetTop - box.offsetTop - 30);
+	else box.scrollTop = box.scrollHeight;
+	sync.scrollUp = false;
+}
+document.getElementById('syncSend').addEventListener('click', syncSend);
+document.getElementById('syncMia').addEventListener('click', syncToggle);
+document.getElementById('syncOlder').addEventListener('click', syncOlder);
+resetSync();
+langListeners.push(renderSync);
+
+/* ---------- start ---------- */
+const urlLang = new URLSearchParams(location.search).get('lang');
+let stored = null; try { stored = localStorage.getItem('lang'); } catch (e) {}
+setLang(urlLang || stored || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
+</script>
+</body>
+</html>
