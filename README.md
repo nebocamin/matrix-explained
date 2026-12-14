@@ -82,7 +82,7 @@ The sister project [Reticulum, explained](https://github.com/nebocamin/reticulum
 | Identity | keys are the address | user ID at a homeserver, device keys for E2EE |
 | Group chat | LXMF/whatever runs on top | room events in a shared DAG |
 
-Read it at <https://nebocamin.github.io/reticulum-explained/>.
+Read it at <https://nebocamin.github.io/reticulum-explained/>. A third sister page, [MeshCore, explained](https://github.com/nebocamin/meshcore-explained), covers the LoRa mesh MeshCore: <https://nebocamin.github.io/meshcore-explained/>
 
 ## Run it
 
