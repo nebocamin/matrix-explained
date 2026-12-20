@@ -442,7 +442,9 @@ footer { border-top: 1px solid var(--line); padding: 2rem 1.2rem 3rem; text-alig
 			<p lang="en">With end-to-end encryption, your app locks the text with a <b>Megolm</b> room key before it ever leaves your device. The servers store the box, but <b>not who is talking to whom is hidden</b>: sender, room, time and the member list are visible to every server in the room.</p>
 			<p lang="de">Mit Ende-zu-Ende-Verschlüsselung schließt deine App den Text mit einem <b>Megolm</b>-Raumschlüssel ab, bevor er dein Gerät verlässt. Die Server speichern die Kiste, aber <b>wer mit wem redet, bleibt sichtbar</b>: Absender, Raum, Uhrzeit und die Mitgliederliste sieht jeder Server im Raum.</p>
 			<p class="dim" lang="en">The room key itself travels separately, from device to device, in a sealed <b>Olm</b> message. Each device of each member gets it. Someone who joins later gets keys for new messages, but not automatically for old ones. And the green shield in your app only appears once you've checked the other person's keys (<i>verification</i>).</p>
+			<p class="dim" lang="en">🔐 How Olm and Megolm work inside, and where “Unable to decrypt” comes from: <a href="../doubleratchet-explained/index.html">The Double Ratchet, explained</a>.</p>
 			<p class="dim" lang="de">Der Raumschlüssel selbst reist getrennt, von Gerät zu Gerät, in einer versiegelten <b>Olm</b>-Nachricht. Jedes Gerät jedes Mitglieds bekommt ihn. Wer später dazukommt, bekommt Schlüssel für neue Nachrichten, aber nicht automatisch für alte. Und der grüne Schild in deiner App erscheint erst, wenn du die Schlüssel der anderen Person geprüft hast (<i>Verifizierung</i>).</p>
+			<p class="dim" lang="de">🔐 Wie Olm und Megolm innen funktionieren und woher „Kann nicht entschlüsselt werden“ kommt: <a href="../doubleratchet-explained/index.html">Der Double Ratchet, erklärt</a>.</p>
 		</div>
 		<div>
 			<div class="tabs" role="tablist">
@@ -592,6 +594,15 @@ footer { border-top: 1px solid var(--line); padding: 2rem 1.2rem 3rem; text-alig
 			<p lang="de">Die Schwesterseiten zu dieser: Netze ohne Server, Konten oder Internet. In Reticulum ist deine Adresse dein Schlüssel, und Nachrichten finden Schritt für Schritt ihren Weg; in MeshCore wiederholen nur Repeater, und Nachrichten lernen ihren Pfad.</p>
 			<a href="../reticulum-explained/index.html"><span lang="en">Reticulum, explained with dots and lines</span><span lang="de">Reticulum, erklärt mit Punkten und Strichen</span></a>
 			<a href="../meshcore-explained/index.html"><span lang="en">MeshCore, explained with radios and repeaters</span><span lang="de">MeshCore, erklärt mit Funkgeräten und Repeatern</span></a>
+		</div>
+		<div class="card">
+			<div class="e">🔐</div>
+			<span class="role" lang="en">Under the hood</span><span class="role" lang="de">Unter der Haube</span>
+			<h3><span lang="en">The Double Ratchet, explained</span><span lang="de">Der Double Ratchet, erklärt</span></h3>
+			<p lang="en">Olm and Megolm, computed with real cryptography in your browser: keys that only turn forward, a thief who gets locked out again, and a lab room where people join, leave and lose their keys.</p>
+			<p lang="de">Olm und Megolm, mit echter Kryptografie in deinem Browser berechnet: Schlüssel, die sich nur vorwärts drehen, eine Diebin, die wieder ausgesperrt wird, und ein Labor-Raum, in dem Leute kommen, gehen und ihre Schlüssel verlieren.</p>
+			<a href="../doubleratchet-explained/index.html"><span lang="en">The Double Ratchet, explained</span><span lang="de">Der Double Ratchet, erklärt</span></a>
+			<a href="../doubleratchet-explained/ratchet-lab.html">🧪 <span lang="en">Ratchet lab</span><span lang="de">Ratchet-Labor</span></a>
 		</div>
 	</div>
 
